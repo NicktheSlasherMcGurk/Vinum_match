@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Che Vino Sei? — Vinum Match</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fraunces (serif elegante) & Plus Jakarta Sans (sans-serif moderno) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Fraunces"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        parchment: {
+                            50: '#FCF9F4',
+                            100: '#F7F1E8',
+                            200: '#EFE5D8',
+                        },
+                        burgundy: {
+                            600: '#7F1D1D',
+                            700: '#6B1226',
+                            800: '#4C0D1B',
+                        },
+                        champagne: {
+                            200: '#FDE68A',
+                            400: '#F59E0B',
+                            500: '#D4AF37',
+                        },
+                        vine: {
+                            100: '#E9EFE8',
+                            600: '#4F6D4E',
+                            700: '#3A5439',
+                        },
+                        rosewine: {
+                            600: '#BE123C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F7F1E8;
+            background-image:
+                radial-gradient(at 10% 10%, rgba(107, 18, 38, 0.09) 0px, transparent 52%),
+                radial-gradient(at 90% 14%, rgba(212, 175, 55, 0.14) 0px, transparent 50%),
+                radial-gradient(at 50% 92%, rgba(79, 109, 78, 0.10) 0px, transparent 52%);
+            min-height: 100vh;
+            color: #292524;
+            overflow-x: hidden;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Scrollbar discreta per elenchi */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #F7F1E8;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #D6C7B5;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #A89682;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-champagne-200 selection:text-burgundy-800 flex flex-col min-h-screen">
+
+    <!-- ======================================================================
+         NAVBAR SUPERIORE
+         ====================================================================== -->
+    <header class="sticky top-0 z-30 bg-parchment-50/90 backdrop-blur-md border-b border-stone-200/80 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <button onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+                <span class="text-2xl sm:text-3xl transform group-hover:rotate-12 transition-transform">🍷</span>
+                <div>
+                    <h1 class="font-serif font-extrabold text-lg sm:text-xl text-burgundy-800 leading-none">Vinum Match</h1>
+                    <p class="text-[11px] font-semibold text-stone-500 hidden sm:block">Che Vino Sei?</p>
+                </div>
+            </button>
+
+            <nav class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="navigateTo('home')" id="nav-home"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors text-stone-700 hover:bg-parchment-200">
+                    Home
+                </button>
+                <button onclick="startQuiz()" id="nav-quiz"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors text-stone-700 hover:bg-parchment-200">
+                    Quiz
+                </button>
+                <button onclick="openPolaroidStudio()" id="nav-polaroid"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors bg-champagne-200 hover:bg-champagne-400 text-burgundy-800 shadow-sm">
+                    📸 Polaroid
+                </button>
+                <button onclick="navigateTo('database')" id="nav-database"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors text-stone-700 hover:bg-parchment-200">
+                    Atlante <span class="hidden sm:inline">(75)</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         CONTENITORE PRINCIPALE DINAMICO
+         ====================================================================== -->
+    <main id="app-root" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10"></main>
+
+    <!-- ======================================================================
+         FOOTER CON CREDITI DISCRETI
+         ====================================================================== -->
+    <footer class="mt-auto border-t border-stone-200/80 bg-parchment-50/80 py-5 px-4">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
+            <p class="font-medium">🍷 Vinum Match — Sommelierie Caratteriale &amp; Atlante Enologico</p>
+            <p class="text-stone-400">Un'idea di <span class="text-stone-600 font-semibold">Nicola Cavani</span></p>
+        </div>
+    </footer>
+
+    <!-- ======================================================================
+         MODALE DETTAGLIO VINO
+         ====================================================================== -->
+    <div id="wine-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm" onclick="if(event.target===this) closeWineModal()">
+        <div id="wine-modal-content" class="bg-parchment-50 w-full max-w-2xl max-h-[90vh] overflow-y-auto custom-scroll rounded-3xl border border-stone-200 shadow-2xl p-6 sm:p-8 relative fade-in">
+            <!-- Popolato dinamicamente -->
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         TOAST NOTIFICHE (AL POSTO DI alert())
+         ====================================================================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* ============================================================================
+           1. CONFIGURAZIONE DELLE 8 FRASI IRONICHE (VERDETTI IT / EN)
+           ============================================================================ */
+        const VERDICTS = {
+            "ages like":     { it: "invecchia come",  emoji: "⏳", bg: "bg-burgundy-800",  text: "text-white",       hexBg: "#4C0D1B", hexText: "#FFFFFF" },
+            "sparkles like": { it: "spumeggia come",  emoji: "🥂", bg: "bg-champagne-400", text: "text-stone-950",   hexBg: "#D4AF37", hexText: "#1C1917" },
+            "hits like":     { it: "stende come",     emoji: "⚡", bg: "bg-rosewine-600",  text: "text-white",       hexBg: "#BE123C", hexText: "#FFFFFF" },
+            "vibes like":    { it: "ha le vibes di",  emoji: "✨", bg: "bg-vine-700",      text: "text-white",       hexBg: "#3A5439", hexText: "#FFFFFF" },
+            "flows like":    { it: "scivola come",    emoji: "🍷", bg: "bg-burgundy-600",  text: "text-white",       hexBg: "#7F1D1D", hexText: "#FFFFFF" },
+            "grips like":    { it: "allappa come",    emoji: "🍇", bg: "bg-purple-900",    text: "text-white",       hexBg: "#581C87", hexText: "#FFFFFF" },
+            "tastes like":   { it: "sa di",           emoji: "👅", bg: "bg-amber-600",     text: "text-white",       hexBg: "#D97706", hexText: "#FFFFFF" },
+            "charms like":   { it: "strega come",     emoji: "🔮", bg: "bg-indigo-900",    text: "text-white",       hexBg: "#312E81", hexText: "#FFFFFF" }
+        };
+        const VERDICT_KEYS = Object.keys(VERDICTS);
+
+        const WINE_TYPES = [
+            { key: 'all',             label: 'Tutti',           emoji: '🍇' },
+            { key: 'Rosso',           label: 'Rosso',           emoji: '🍷' },
+            { key: 'Bianco',          label: 'Bianco',          emoji: '🥂' },
+            { key: 'Rosato',          label: 'Rosato',          emoji: '🌸' },
+            { key: 'Bollicine',       label: 'Bollicine',       emoji: '✨' },
+            { key: 'Dolce/Passito',   label: 'Dolce/Passito',   emoji: '🍯' },
+            { key: 'Orange/Macerato', label: 'Orange/Macerato', emoji: '🍊' }
+        ];
+
+        function getVerdictLabel(verdictKey, lang = state.verdictLang) {
+            const cfg = VERDICTS[verdictKey] || VERDICTS["tastes like"];
+            return lang === 'it' ? cfg.it : verdictKey;
+        }
+
+        function getOriginFlag(origin) {
+            const o = String(origin || '');
+            if (o.includes('Italia')) return '🇮🇹';
+            if (o.includes('Francia')) return '🇫🇷';
+            if (o.includes('Spagna')) return '🇪🇸';
+            if (o.includes('Germania')) return '🇩🇪';
+            if (o.includes('Austria')) return '🇦🇹';
+            if (o.includes('Portogallo')) return '🇵🇹';
+            if (o.includes('Ungheria')) return '🇭🇺';
+            if (o.includes('Grecia')) return '🇬🇷';
+            if (o.includes('Svizzera')) return '🇨🇭';
+            if (o.includes('Georgia')) return '🇬🇪';
+            if (o.includes('Croazia')) return '🇭🇷';
+            if (o.includes('USA')) return '🇺🇸';
+            if (o.includes('Argentina')) return '🇦🇷';
+            if (o.includes('Cile')) return '🇨🇱';
+            if (o.includes('Nuova Zelanda')) return '🇳🇿';
+            if (o.includes('Australia')) return '🇦🇺';
+            if (o.includes('Sudafrica')) return '🇿🇦';
+            if (o.includes('Giappone')) return '🇯🇵';
+            if (o.includes('Uruguay')) return '🇺🇾';
+            return '🌍';
+        }
+
+        function formatOrigin(origin) {
+            return `${getOriginFlag(origin)} ${origin}`;
+        }
+
+        /* ============================================================================
+           2. DATABASE DI 75 VINI REALI (30 ITALIA, 33 EUROPA, 12 MONDO)
+           Vettore 6D: [Corpo/Intensità(1-5), Freschezza/Morbidezza(1-5), Invecchiamento(1-5),
+                        Eccentricità(1-5), Dolcezza(1-5), Socievolezza(1-5)]
+           ============================================================================ */
+        const WINES = [
+            // --- ITALIA (30) ---
+            { id: 1, name: "Barolo DOCG", origin: "Piemonte, Italia", region: "Italia", type: "Rosso", grape: "Nebbiolo", aging: "38+ mesi (botte)", verdict: "ages like", glassShape: "burgundy", wineColor: "#7C1D26", bubble: false, vec: [5,2,5,2,1,3], aroma: "Rosa appassita, violetta, tartufo, liquirizia e cuoio nobile.", palate: "Austero, tannini fitti ed eleganti, acidità vibrante.", taste: "Profondo, lunghissimo, aristocratico e complesso.", personality: "Il Re dei Vini: all'inizio sembra severo e riservato, ma con il tempo rivela una profondità regale e indimenticabile.", pairing: "Tajarin al tartufo bianco, brasato al Barolo e Castelmagno." },
+            { id: 2, name: "Brunello di Montalcino", origin: "Toscana, Italia", region: "Italia", type: "Rosso", grape: "Sangiovese Grosso", aging: "5 anni (2 in rovere)", verdict: "ages like", glassShape: "bordeaux", wineColor: "#6B1226", bubble: false, vec: [5,2,5,1,2,4], aroma: "Ciliegia sotto spirito, tabacco dolce, sottobosco e spezie fini.", palate: "Pieno, avvolgente, struttura maestosa e tannino levigato.", taste: "Caldo, armonioso, persistente e solare.", personality: "Carismatico, solido e senza fretta. Sa aspettare il momento giusto per brillare e conquista tutti con classe.", pairing: "Bistecca alla fiorentina, pappardelle al cinghiale e Pecorino stagionato." },
+            { id: 3, name: "Amarone della Valpolicella", origin: "Veneto, Italia", region: "Italia", type: "Rosso", grape: "Corvina, Rondinella", aging: "2-4 anni (appassimento)", verdict: "hits like", glassShape: "bordeaux", wineColor: "#4A0918", bubble: false, vec: [5,3,5,3,3,3], aroma: "Amarena matura, fichi secchi, cacao amaro e caffè tostato.", palate: "Potente, vellutato, alcolico e incredibilmente avvolgente.", taste: "Ricco, intenso, leggermente balsamico e da meditazione.", personality: "Un gigante dal cuore caldo: arriva con una presenza travolgente e trasforma ogni conversazione in un momento memorabile.", pairing: "Risotto all'Amarone, stracotto di manzo e Asiago Stravecchio." },
+            { id: 4, name: "Chianti Classico Riserva", origin: "Toscana, Italia", region: "Italia", type: "Rosso", grape: "Sangiovese", aging: "24+ mesi", verdict: "flows like", glassShape: "bordeaux", wineColor: "#881337", bubble: false, vec: [4,3,4,1,2,5], aroma: "Marasca, viola mammola, timo e leggera nota di legno dolce.", palate: "Equilibrato, succoso, tannino garbato e grande bevibilità.", taste: "Sapido, asciutto, gastronomico e sempre centrato.", personality: "L'amico affidabile con cui si sta bene ovunque: colto, conviviale e capace di mettere d'accordo tutta la tavolata.", pairing: "Tagliere toscano, ribollita e arrosti di carne." },
+            { id: 5, name: "Barbaresco", origin: "Piemonte, Italia", region: "Italia", type: "Rosso", grape: "Nebbiolo", aging: "26+ mesi", verdict: "charms like", glassShape: "burgundy", wineColor: "#8B1E2B", bubble: false, vec: [4,3,5,2,2,3], aroma: "Lampone, petali di rosa, anice stellato e spezie delicate.", palate: "Setoso, fine, tannino più gentile rispetto al Barolo.", taste: "Elegante, sinuoso, etereo e raffinato.", personality: "Sensibile, magnetico e di una grazia naturale. Non alza mai la voce, ma tutti lo ascoltano incantati.", pairing: "Agnolotti del plin, selvaggina nobile e Robiola." },
+            { id: 6, name: "Prosecco di Valdobbiadene", origin: "Veneto, Italia", region: "Italia", type: "Bollicine", grape: "Glera", aging: "Metodo Charmat", verdict: "sparkles like", glassShape: "flute", wineColor: "#F3E5AB", bubble: true, vec: [1,5,1,1,4,5], aroma: "Mela verde, pera Williams, fiori di glicine e acacia.", palate: "Leggero, brioso, bollicina vivace e scattante.", taste: "Fresco, immediato, leggermente fruttato e gioioso.", personality: "L'anima dell'aperitivo! Solare, spontaneo e sempre pronto a brindare anche per le piccole vittorie quotidiane.", pairing: "Cicchetti veneziani, fritture leggere e formaggi freschi." },
+            { id: 7, name: "Franciacorta Satèn", origin: "Lombardia, Italia", region: "Italia", type: "Bollicine", grape: "Chardonnay", aging: "24+ mesi sui lieviti", verdict: "sparkles like", glassShape: "flute", wineColor: "#F5DEB3", bubble: true, vec: [2,5,3,2,3,5], aroma: "Crosta di pane, nocciola, agrumi canditi e fiori bianchi.", palate: "Cremoso, setoso, perlage finissimo e carezzevole.", taste: "Elegante, rotondo, armonico e di grande finezza.", personality: "Chic senza arroganza: ama il bello, la cura dei dettagli e porta una scia di leggerezza sofisticata.", pairing: "Risotto ai frutti di mare, crudo di pesce e Burrata." },
+            { id: 8, name: "Lambrusco di Sorbara", origin: "Emilia-Romagna, Italia", region: "Italia", type: "Bollicine", grape: "Lambrusco di Sorbara", aging: "Giovane / Rifermentato", verdict: "sparkles like", glassShape: "coupe", wineColor: "#D84A6A", bubble: true, vec: [2,5,1,3,3,5], aroma: "Fragolina di bosco, violetta, melograno e ribes.", palate: "Fresco, secco, acidità sgrassante e spuma allegra.", taste: "Vivace, scattante, dissetante e irresistibilmente pop.", personality: "Simpatico, verace e zero snobismo. Porta il buonumore in tavola in tre secondi netti.", pairing: "Tortellini, gnocco fritto, salumi emiliani e Parmigiano." },
+            { id: 9, name: "Primitivo di Manduria", origin: "Puglia, Italia", region: "Italia", type: "Rosso", grape: "Primitivo", aging: "6-12 mesi", verdict: "hits like", glassShape: "bordeaux", wineColor: "#580B1C", bubble: false, vec: [5,4,3,2,4,5], aroma: "Confettura di prugne, mora matura, vaniglia e pepe nero.", palate: "Caldo, morbido, opulento e generoso.", taste: "Avvolgente, ricco, quasi dolce sul finale e abbracciante.", personality: "Un abbraccio caloroso del Sud: generoso, passionale, espansivo e impossibile da non amare.", pairing: "Orecchiette al ragù, bombette pugliesi e Caciocavallo." },
+            { id: 10, name: "Nero d'Avola", origin: "Sicilia, Italia", region: "Italia", type: "Rosso", grape: "Nero d'Avola", aging: "6-18 mesi", verdict: "flows like", glassShape: "bordeaux", wineColor: "#6B0F24", bubble: false, vec: [4,3,3,2,3,5], aroma: "Ciliegia nera, carrube, macchia mediterranea e spezie.", palate: "Pieno, solare, tannino morbido e bella freschezza.", taste: "Mediterraneo, schietto, succoso e appagante.", personality: "Caloroso, fiero e pieno di energia vitale. Porta un raggio di sole siciliano anche nelle giornate grigie.", pairing: "Pasta alla Norma, caponata e Ragusano DOP." },
+            { id: 11, name: "Etna Rosso", origin: "Sicilia (Etna), Italia", region: "Italia", type: "Rosso", grape: "Nerello Mascalese", aging: "12-18 mesi", verdict: "vibes like", glassShape: "burgundy", wineColor: "#A62639", bubble: false, vec: [3,4,4,4,1,3], aroma: "Cenere vulcanica, fragolina, erbe aromatiche e pietra focaia.", palate: "Teso, minerale, snello ma di grande carattere.", taste: "Verticale, sapido, elettrico e magnetico.", personality: "Anima vulcanica ma modi raffinati: originale, profondo e con un fascino indie irresistibile.", pairing: "Pesce spada alla ghiotta, funghi porcini e Tuma Persa." },
+            { id: 12, name: "Aglianico del Vulture", origin: "Basilicata, Italia", region: "Italia", type: "Rosso", grape: "Aglianico", aging: "18-36 mesi", verdict: "grips like", glassShape: "bordeaux", wineColor: "#5C0A1B", bubble: false, vec: [5,1,5,3,1,2], aroma: "Mora selvatica, grafite, pepe nero e balsamico vulcanico.", palate: "Tannico, potente, grintoso e scolpito nella roccia.", taste: "Deciso, austero, lunghissimo e indomabile.", personality: "Forte, leale e senza compromessi. Non fa sconti a nessuno, ma se ti vuole bene ti difende a spada tratta.", pairing: "Agnello alla brace, peperoni cruschi e Pecorino di Filiano." },
+            { id: 13, name: "Montepulciano d'Abruzzo", origin: "Abruzzo, Italia", region: "Italia", type: "Rosso", grape: "Montepulciano", aging: "6-24 mesi", verdict: "flows like", glassShape: "bordeaux", wineColor: "#630D21", bubble: false, vec: [4,3,3,1,3,5], aroma: "Amarena, liquirizia, sottobosco e cacao.", palate: "Corposo, morbido, succoso e super conviviale.", taste: "Pieno, franco, generoso e rassicurante.", personality: "Concreto, ospitale e sempre pronto per una grigliata tra amici. Zero pretese, massima sostanza.", pairing: "Arrosticini abruzzesi, maccheroni alla chitarra e Scamorza." },
+            { id: 14, name: "Verdicchio dei Castelli di Jesi", origin: "Marche, Italia", region: "Italia", type: "Bianco", grape: "Verdicchio", aging: "Acciaio / Sur lie", verdict: "tastes like", glassShape: "white_tulip", wineColor: "#E8DF9B", bubble: false, vec: [3,4,3,2,2,4], aroma: "Mandorla amara, agrumi, anice e fiori di campo.", palate: "Fresco, sapido, buona struttura e chiusura mandorlata.", taste: "Nitido, gastronomico, brillante e longevo.", personality: "Intelligente, equilibrato e sorprendente: sembra semplice ma nasconde una tenacia incredibile.", pairing: "Brodetto di pesce, olive ascolane e Caciotta." },
+            { id: 15, name: "Vermentino di Sardegna", origin: "Sardegna, Italia", region: "Italia", type: "Bianco", grape: "Vermentino", aging: "Acciaio (giovane)", verdict: "vibes like", glassShape: "white_tulip", wineColor: "#EFE5A3", bubble: false, vec: [2,5,1,2,2,5], aroma: "Brezza marina, rosmarino, pompelmo e pesca bianca.", palate: "Scattante, salino, fresco e luminosissimo.", taste: "Estivo, dissetante, sapido e spensierato.", personality: "Voglia di mare e vento tra i capelli tutto l'anno. Solare, diretto e sempre di buon umore.", pairing: "Spaghetti alla bottarga, grigliata di mare e Pecorino fresco." },
+            { id: 16, name: "Gewürztraminer Alto Adige", origin: "Alto Adige, Italia", region: "Italia", type: "Bianco", grape: "Gewürztraminer", aging: "Acciaio", verdict: "charms like", glassShape: "white_tulip", wineColor: "#F2D57E", bubble: false, vec: [4,4,2,4,4,4], aroma: "Litchi, petali di rosa, zenzero, mango e spezie dolci.", palate: "Morbido, avvolgente, aromaticità esplosiva.", taste: "Profumatissimo, seducente, ricco e inconfondibile.", personality: "Impossibile non notarlo: entra nella stanza con un profumo indimenticabile e conquista con la sua esuberanza.", pairing: "Cucina speziata, crostacei e formaggi erborinati." },
+            { id: 17, name: "Pinot Grigio delle Venezie", origin: "Triveneto, Italia", region: "Italia", type: "Bianco", grape: "Pinot Grigio", aging: "Acciaio", verdict: "flows like", glassShape: "white_tulip", wineColor: "#F2EAC2", bubble: false, vec: [1,5,1,1,3,5], aroma: "Pera fresca, mela golden, fiori bianchi delicati.", palate: "Leggero, scorrevole, pulito e mai invadente.", taste: "Fresco, facile, rassicurante e perfetto per ogni occasione.", personality: "Zero drammi, super diplomatico e sempre benvenuto ovunque. Il compagno ideale per staccare la spina.", pairing: "Insalate estive, risotti leggeri e pesce al vapore." },
+            { id: 18, name: "Moscato d'Asti", origin: "Piemonte, Italia", region: "Italia", type: "Dolce/Passito", grape: "Moscato Bianco", aging: "Fresco (5,5% vol)", verdict: "sparkles like", glassShape: "coupe", wineColor: "#F6E59D", bubble: true, vec: [1,5,1,2,5,5], aroma: "Salvia, pesca sciroppata, fiori d'arancio e uva fresca.", palate: "Dolcissimo, leggermente frizzante, leggero e giocoso.", taste: "Goloso, aromatico, fresco e coccoloso.", personality: "Dolcezza pura e animo festoso! È l'amico che porta sempre i dolci e ti strappa un sorriso.", pairing: "Panettone, torta di nocciole e pasticceria secca." },
+            { id: 19, name: "Passito di Pantelleria", origin: "Sicilia (Pantelleria), Italia", region: "Italia", type: "Dolce/Passito", grape: "Zibibbo", aging: "Appassimento al sole", verdict: "charms like", glassShape: "dessert_glass", wineColor: "#D98A2B", bubble: false, vec: [4,4,5,3,5,3], aroma: "Albicocca disidratata, fichi caramellati, miele e zagara.", palate: "Denso, setoso, dolcezza bilanciata da una scia marina.", taste: "Nettare dorato, sensuale, lunghissimo e solare.", personality: "Romantico, profondo e irresistibilmente dolce. Ti avvolge come un tramonto sul Mediterraneo.", pairing: "Cannoli siciliani, cioccolato fondente e Gorgonzola." },
+            { id: 20, name: "Marsala Vergine", origin: "Sicilia, Italia", region: "Italia", type: "Dolce/Passito", grape: "Grillo, Catarratto", aging: "5+ anni (Soleras)", verdict: "ages like", glassShape: "dessert_glass", wineColor: "#B86B1B", bubble: false, vec: [5,2,5,4,2,2], aroma: "Mandorla tostata, iodio, radice di liquirizia e scorza d'arancia.", palate: "Secco, austero, caldo e di straordinaria complessità.", taste: "Sapido, etereo, antico e da veri intenditori.", personality: "Saggio, misterioso e pieno di storie affascinanti. Non segue le mode: è un classico intramontabile.", pairing: "Formaggi erborinati, bottarga e frutta secca." },
+            { id: 21, name: "Cannonau di Sardegna", origin: "Sardegna, Italia", region: "Italia", type: "Rosso", grape: "Cannonau (Grenache)", aging: "12+ mesi", verdict: "hits like", glassShape: "bordeaux", wineColor: "#7A1628", bubble: false, vec: [4,3,4,2,3,4], aroma: "Mirto, prugna matura, pepe nero e macchia sarda.", palate: "Caldo, generoso, tannino rotondo e gran vigore.", taste: "Pieno, sincero, avvolgente e longevo.", personality: "Fiero, ospitale e con una vitalità invidiabile (non a caso è il vino della longevità!).", pairing: "Porceddu arrosto, pane carasau e Pecorino Sardo." },
+            { id: 22, name: "Sagrantino di Montefalco", origin: "Umbria, Italia", region: "Italia", type: "Rosso", grape: "Sagrantino", aging: "37+ mesi", verdict: "grips like", glassShape: "bordeaux", wineColor: "#4C0A19", bubble: false, vec: [5,1,5,4,1,2], aroma: "Mora di rovo, salvia, chiodi di garofano e cuoio.", palate: "Il re del tannino: potente, astringente, scultoreo.", taste: "Intenso, muscoloso, indimenticabile e fiero.", personality: "Diretto, ruvido al primo impatto e totalmente senza filtri. Non piace a tutti, ma chi lo capisce lo venera.", pairing: "Carni alla brace, tartufo nero e formaggi stravecchi." },
+            { id: 23, name: "Franciacorta Rosé", origin: "Lombardia, Italia", region: "Italia", type: "Rosato", grape: "Pinot Nero, Chardonnay", aging: "24+ mesi sui lieviti", verdict: "sparkles like", glassShape: "rose_glass", wineColor: "#E899A8", bubble: true, vec: [2,5,3,2,3,5], aroma: "Lampone, ribes rosso, crosta di pane e rosa canina.", palate: "Fresco, cremoso, perlage elegante e ottima struttura.", taste: "Raffinato, vivace, seducente e versatile.", personality: "Glamour ma super socievole: ama le feste curate, le risate brillanti e non passa mai inosservato.", pairing: "Tartare di tonno, salumi pregiati e sushi." },
+            { id: 24, name: "Lugana", origin: "Lombardia / Veneto, Italia", region: "Italia", type: "Bianco", grape: "Turbiana", aging: "Acciaio", verdict: "flows like", glassShape: "white_tulip", wineColor: "#EDE4A8", bubble: false, vec: [2,5,2,1,3,5], aroma: "Pesca bianca, mandorla dolce, fiori di mandorlo e agrumi.", palate: "Morbido, fresco, sapido e incredibilmente scorrevole.", taste: "Armonico, pulito, elegante e trasversale.", personality: "Sereno, equilibrato e amatissimo da tutti. Porta calma e buon gusto in ogni situazione.", pairing: "Pesce di lago, primi piatti delicati e formaggi molli." },
+            { id: 25, name: "Fiano di Avellino", origin: "Campania, Italia", region: "Italia", type: "Bianco", grape: "Fiano", aging: "Acciaio / Affinamento", verdict: "ages like", glassShape: "white_tulip", wineColor: "#E8D27D", bubble: false, vec: [3,4,4,3,2,3], aroma: "Nocciola tostata, pera, miele d'acacia e note affumicate.", palate: "Avvolgente, minerale, grande spessore ed equilibrio.", taste: "Complesso, elegante, lungo e aristocratico.", personality: "Riflessivo, colto e sorprendente: più ci parli, più scopri sfumature affascinanti.", pairing: "Mozzarella di bufala, crostacei e pesce al forno." },
+            { id: 26, name: "Greco di Tufo", origin: "Campania, Italia", region: "Italia", type: "Bianco", grape: "Greco", aging: "Acciaio", verdict: "tastes like", glassShape: "white_tulip", wineColor: "#E6C96E", bubble: false, vec: [3,3,4,3,1,3], aroma: "Pietra focaia, zolfo vulcanico, albicocca e mandorla.", palate: "Strutturato quasi come un rosso, teso e sapidissimo.", taste: "Deciso, minerale, schietto e di gran carattere.", personality: "Concreto, brillante e con una spina dorsale d'acciaio. Non ha bisogno di fuochi d'artificio per farsi rispettare.", pairing: "Frittura di paranza, pollo alle erbe e Provolone." },
+            { id: 27, name: "Barbera d'Asti", origin: "Piemonte, Italia", region: "Italia", type: "Rosso", grape: "Barbera", aging: "Acciaio o botte", verdict: "flows like", glassShape: "bordeaux", wineColor: "#80132C", bubble: false, vec: [3,5,2,1,2,5], aroma: "Ciliegia croccante, prugna fresca, mora e pepe.", palate: "Pochissimo tannino, acidità vivace e beva travolgente.", taste: "Succoso, gastronomico, allegro e immediato.", personality: "L'amico che salva ogni cena: spontaneo, vivace e capace di mettere subito a proprio agio chiunque.", pairing: "Bagna cauda, bollito misto, pizza e pasta al ragù." },
+            { id: 28, name: "Ribolla Gialla Macerata", origin: "Friuli-Venezia Giulia, Italia", region: "Italia", type: "Orange/Macerato", grape: "Ribolla Gialla", aging: "Macerazione in anfora", verdict: "vibes like", glassShape: "amber_glass", wineColor: "#D97706", bubble: false, vec: [4,3,4,5,1,3], aroma: "Albicocca secca, tè nero, scorza d'arancia e erbe officinali.", palate: "Tannico come un rosso, fresco, materico e ribelle.", taste: "Antico, avventuroso, sapido e fuori dagli schemi.", personality: "Creativo, anticonformista e amante delle enoteche naturali. Ha sempre una playlist che nessun altro conosce.", pairing: "Frico friulano, pesce azzurro e cucina orientale." },
+            { id: 29, name: "Sangiovese di Romagna", origin: "Emilia-Romagna, Italia", region: "Italia", type: "Rosso", grape: "Sangiovese", aging: "Acciaio / Botte", verdict: "flows like", glassShape: "bordeaux", wineColor: "#8B1A2B", bubble: false, vec: [3,4,2,1,2,5], aroma: "Marasca, viola, erbe di collina e leggera spezia.", palate: "Fresco, diretto, tannino vivace e sorriso aperto.", taste: "Schietto, conviviale, genuino e appagante.", personality: "Simpatico, espansivo e dal cuore grande. Con lui una serata tranquilla diventa sempre una festa.", pairing: "Piadina con squacquerone, tagliatelle al ragù e grigliata." },
+            { id: 30, name: "Vin Santo del Chianti", origin: "Toscana, Italia", region: "Italia", type: "Dolce/Passito", grape: "Trebbiano, Malvasia", aging: "3+ anni in caratelli", verdict: "ages like", glassShape: "dessert_glass", wineColor: "#C2781A", bubble: false, vec: [4,3,5,2,5,4], aroma: "Noce, caramello, dattero, fichi secchi e legno antico.", palate: "Caldo, vellutato, dolcezza nobile e finale di mandorla.", taste: "Avvolgente, nostalgico, meditativo e festoso.", personality: "Custode delle tradizioni e degli abbracci in famiglia. Ti fa sentire subito a casa.", pairing: "Cantucci alle mandorle e formaggi stagionati." },
+
+            // --- EUROPA (33) ---
+            { id: 31, name: "Champagne Brut", origin: "Champagne, Francia", region: "Europa", type: "Bollicine", grape: "Chardonnay, Pinot Noir, Meunier", aging: "15-36 mesi sui lieviti", verdict: "sparkles like", glassShape: "flute", wineColor: "#F5E6B3", bubble: true, vec: [3,5,4,2,2,5], aroma: "Brioche calda, mela verde, gesso, agrumi e nocciola.", palate: "Teso, elettrico, perlage sottilissimo e regale.", taste: "Iconico, vibrante, celebrativo e impeccabile.", personality: "L'icona di stile per eccellenza: brillante, carismatico e capace di trasformare un martedì qualunque in un evento.", pairing: "Ostriche, Brie de Meaux, caviale e patatine croccanti." },
+            { id: 32, name: "Bordeaux Grand Cru", origin: "Bordeaux, Francia", region: "Europa", type: "Rosso", grape: "Cabernet Sauvignon, Merlot", aging: "18-24 mesi in barrique", verdict: "ages like", glassShape: "bordeaux", wineColor: "#5C0B1B", bubble: false, vec: [5,2,5,1,2,3], aroma: "Ribes nero, legno di cedro, grafite, tabacco e vaniglia.", palate: "Struttura monumentale, tannini nobili ed equilibrio perfetto.", taste: "Solenne, profondo, aristocratico e immortale.", personality: "Composto, autorevole e impeccabile. Ha un piano per tutto e migliora in modo impressionante con l'esperienza.", pairing: "Filetto al pepe, agnello arrosto e Comté 24 mesi." },
+            { id: 33, name: "Bourgogne Pinot Noir", origin: "Borgogna, Francia", region: "Europa", type: "Rosso", grape: "Pinot Noir", aging: "12-18 mesi", verdict: "charms like", glassShape: "burgundy", wineColor: "#9E2235", bubble: false, vec: [3,4,4,3,2,3], aroma: "Lampone, ciliegia rossa, sottobosco, rosa e spezie fini.", palate: "Setoso, trasparente, leggiadro ma incredibilmente profondo.", taste: "Etereo, poetico, sensuale e raffinato.", personality: "Sensibile, esteta e un po' enigmatico. Non conquista con la forza, ma con un'eleganza che lascia senza parole.", pairing: "Boeuf Bourguignon, anatra, funghi ed Époisses." },
+            { id: 34, name: "Chablis Premier Cru", origin: "Borgogna, Francia", region: "Europa", type: "Bianco", grape: "Chardonnay", aging: "Acciaio / Legno neutro", verdict: "tastes like", glassShape: "white_tulip", wineColor: "#EFE9B4", bubble: false, vec: [2,5,4,2,1,3], aroma: "Guscio d'ostrica, limone, mela verde e pietra focaia.", palate: "Affilato come una lama, minerale, purissimo e teso.", taste: "Cristallino, salino, elegante e intransigente.", personality: "Minimalista, lucidissimo e super preciso. Odia i fronzoli e va sempre dritto al cuore delle cose.", pairing: "Ostriche, crostacei crudi e formaggi di capra." },
+            { id: 35, name: "Sauternes", origin: "Bordeaux, Francia", region: "Europa", type: "Dolce/Passito", grape: "Sémillon, Sauvignon Blanc", aging: "18-24 mesi (muffa nobile)", verdict: "charms like", glassShape: "dessert_glass", wineColor: "#E3A82B", bubble: false, vec: [4,4,5,4,5,3], aroma: "Zafferano, miele d'acacia, albicocca candita e mango.", palate: "Sontuoso, cremoso, dolcezza celestiale sostenuta da freschezza.", taste: "Lussuoso, dorato, ipnotico e indimenticabile.", personality: "Un'anima d'oro un po' teatrale: ama il lusso, la bellezza e sa trasformare ogni difetto in un capolavoro.", pairing: "Roquefort AOP, foie gras e crostate di frutta." },
+            { id: 36, name: "Côtes de Provence Rosé", origin: "Provenza, Francia", region: "Europa", type: "Rosato", grape: "Grenache, Cinsault, Syrah", aging: "Acciaio (giovane)", verdict: "vibes like", glassShape: "rose_glass", wineColor: "#F4B8C4", bubble: false, vec: [1,5,1,2,3,5], aroma: "Pesca bianca, pompelmo rosa, lavanda e fragolina.", palate: "Fresco, leggero, secco e super fotogenico.", taste: "Estivo, chic, dissetante e spensierato.", personality: "Vibes da Costa Azzurra al tramonto: stiloso, rilassato e capace di rendere tutto più bello.", pairing: "Bouillabaisse, insalata nizzarda e aperitivi al sole." },
+            { id: 37, name: "Châteauneuf-du-Pape", origin: "Valle del Rodano, Francia", region: "Europa", type: "Rosso", grape: "Grenache, Syrah, Mourvèdre", aging: "12-18 mesi", verdict: "hits like", glassShape: "burgundy", wineColor: "#691022", bubble: false, vec: [5,3,5,3,3,4], aroma: "Erbe di Provenza (garrigue), lampone maturo, pepe e cuoio.", palate: "Opulento, caldo, speziato e maestoso.", taste: "Ricco, avvolgente, potente e pieno di personalità.", personality: "Carismatico, generoso e un po' filosofo. Ama le cene lunghe, le storie epiche e i grandi gesti.", pairing: "Stufati speziati, selvaggina e formaggi stagionati." },
+            { id: 38, name: "Beaujolais Nouveau", origin: "Beaujolais, Francia", region: "Europa", type: "Rosso", grape: "Gamay", aging: "Macerazione carbonica (fresco)", verdict: "flows like", glassShape: "burgundy", wineColor: "#B82948", bubble: false, vec: [1,5,1,3,4,5], aroma: "Caramella alla fragola, banana, lampone e viola.", palate: "Zero tannino, leggerissimo, succoso e festaiolo.", taste: "Giocoso, immediato, scanzonato e pop.", personality: "L'eterno Peter Pan del gruppo: entusiasta, leggero, zero paranoie e sempre pronto a fare festa.", pairing: "Salumi, formaggi freschi e cene improvvisate." },
+            { id: 39, name: "Sancerre", origin: "Valle della Loira, Francia", region: "Europa", type: "Bianco", grape: "Sauvignon Blanc", aging: "Acciaio", verdict: "tastes like", glassShape: "white_tulip", wineColor: "#EAE6A8", bubble: false, vec: [2,5,2,2,1,4], aroma: "Uva spina, foglia di pomodoro, lime e pietra focaia.", palate: "Fresco, nervoso, minerale e scattante.", taste: "Elegante, agrumato, pulito e raffinato.", personality: "Brillante, arguto e con la battuta pronta ma detta sempre con gran classe.", pairing: "Chèvre della Loira (Crottin), asparagi e pesce bianco." },
+            { id: 40, name: "Gewurztraminer d'Alsace", origin: "Alsazia, Francia", region: "Europa", type: "Bianco", grape: "Gewurztraminer", aging: "Acciaio / Botte grande", verdict: "charms like", glassShape: "white_tulip", wineColor: "#F0CF70", bubble: false, vec: [4,4,3,4,4,4], aroma: "Rosa damascena, litchi, cannella, chiodi di garofano e miele.", palate: "Ricco, oleoso, leggermente abboccato ed esuberante.", taste: "Esotico, avvolgente, intenso e teatrale.", personality: "Colorato, eccentrico e irresistibilmente caloroso. Non conosce la parola 'discrezione' e per questo lo ami.", pairing: "Munster AOP, cucina thai e indiana." },
+            { id: 41, name: "Crémant de Loire", origin: "Valle della Loira, Francia", region: "Europa", type: "Bollicine", grape: "Chenin Blanc, Chardonnay", aging: "12+ mesi sui lieviti", verdict: "sparkles like", glassShape: "coupe", wineColor: "#F2E2A2", bubble: true, vec: [2,5,2,2,3,5], aroma: "Mela cotta, miele leggero, fiori bianchi e gesso.", palate: "Fresco, fine, bollicina cremosa e grande simpatia.", taste: "Elegante ma accessibile, vivace e armonioso.", personality: "Lo stile dello Champagne senza tirarsela mai: intelligente, simpatico e sempre una scelta azzeccata.", pairing: "Aperitivi, quiche lorraine e formaggi a crosta fiorita." },
+            { id: 42, name: "Champagne Rosé", origin: "Champagne, Francia", region: "Europa", type: "Bollicine", grape: "Pinot Noir, Chardonnay", aging: "24+ mesi sui lieviti", verdict: "sparkles like", glassShape: "coupe", wineColor: "#E58A9D", bubble: true, vec: [3,5,3,3,3,5], aroma: "Fragoline di bosco, arancia rossa, petali di rosa e brioche.", palate: "Cremoso, teso, seducente e pieno di brio.", taste: "Romantico, lussuoso, vibrante e festoso.", personality: "Scintillante, romantico e un filo diva: ama celebrare la vita con stile e lasciare il segno.", pairing: "Salmone affumicato, macarons ai lamponi e tartare." },
+            { id: 43, name: "Côte-Rôtie", origin: "Valle del Rodano, Francia", region: "Europa", type: "Rosso", grape: "Syrah (e un pizzico di Viognier)", aging: "18-24 mesi", verdict: "charms like", glassShape: "burgundy", wineColor: "#5E0E24", bubble: false, vec: [4,3,5,4,2,3], aroma: "Pepe nero macinato, violetta, oliva nera e bacon affumicato.", palate: "Sinuoso, profondo, tannino vellutato e finale speziato.", taste: "Sensuale, misterioso, nobile e indimenticabile.", personality: "Fascino tenebroso da film noir: intenso, raffinato e con un lato speziato che incuriosisce tutti.", pairing: "Anatra arrosto, costolette d'agnello e tartufo." },
+            { id: 44, name: "Muscadet", origin: "Loira Atlantica, Francia", region: "Europa", type: "Bianco", grape: "Melon de Bourgogne", aging: "Sur lie (sui lieviti)", verdict: "flows like", glassShape: "white_tulip", wineColor: "#F0EDBF", bubble: false, vec: [1,5,1,2,1,4], aroma: "Limone, mare, mela verde e leggera nota di lievito.", palate: "Leggerissimo, salino, croccante e dissetante.", taste: "Fresco, essenziale, schietto e rinfrescante.", personality: "Semplice, autentico e senza sovrastrutture. Perfetto per chi ama le cose genuine e la brezza dell'oceano.", pairing: "Cozze alla marinara, ostriche e frutti di mare." },
+            { id: 45, name: "Rioja Gran Reserva", origin: "La Rioja, Spagna", region: "Europa", type: "Rosso", grape: "Tempranillo", aging: "5+ anni (botte e bottiglia)", verdict: "ages like", glassShape: "bordeaux", wineColor: "#751722", bubble: false, vec: [4,3,5,2,2,4], aroma: "Vaniglia, cocco, pelle, ciliegia matura e aneto.", palate: "Vellutato, complesso, tannini completamente fusi.", taste: "Caldo, nobile, armonico e avvolgente.", personality: "Un gentiluomo d'altri tempi: educato, pieno di calore e con una saggezza che mette tutti a proprio agio.", pairing: "Jamón Ibérico, agnello arrosto e Manchego Curado." },
+            { id: 46, name: "Ribera del Duero", origin: "Castiglia e León, Spagna", region: "Europa", type: "Rosso", grape: "Tempranillo (Tinto Fino)", aging: "12-24 mesi in rovere", verdict: "hits like", glassShape: "bordeaux", wineColor: "#4D0817", bubble: false, vec: [5,2,4,2,2,4], aroma: "Mora concentrata, cacao, liquirizia e caffè espresso.", palate: "Potente, denso, muscoloso e intenso.", taste: "Deciso, scuro, energico e appagante.", personality: "Determinato, passionale e d'impatto. Quando si mette in testa un obiettivo, non lo ferma nessuno.", pairing: "Costata alla brace, lechazo e formaggi stagionati." },
+            { id: 47, name: "Cava Brut Nature", origin: "Catalogna, Spagna", region: "Europa", type: "Bollicine", grape: "Macabeo, Xarel·lo, Parellada", aging: "15+ mesi Metodo Classico", verdict: "sparkles like", glassShape: "flute", wineColor: "#F3E8B8", bubble: true, vec: [2,5,2,2,1,5], aroma: "Agrumi, mela verde, mandorla e crosta di pane.", palate: "Secco, teso, bollicina vivace e zero zuccheri aggiunti.", taste: "Diretto, fresco, spigliato e festoso.", personality: "Energico, schietto e sempre pronto a fare tardi tra tapas e risate. Zero fronzoli, tanta vita.", pairing: "Tapas, paella di pesce e prosciutto crudo." },
+            { id: 48, name: "Albariño Rías Baixas", origin: "Galizia, Spagna", region: "Europa", type: "Bianco", grape: "Albariño", aging: "Acciaio", verdict: "vibes like", glassShape: "white_tulip", wineColor: "#ECE49D", bubble: false, vec: [2,5,1,2,2,5], aroma: "Pesca, albicocca, fiori d'arancio e salsedine atlantica.", palate: "Fresco, vibrante, salino e super succoso.", taste: "Luminoso, aromatico, spensierato e marino.", personality: "Spirito libero e gioioso: porta una ventata di aria fresca ovunque vada.", pairing: "Polpo alla galiziana, ceviche e frutti di mare." },
+            { id: 49, name: "Sherry Pedro Ximénez", origin: "Andalusia, Spagna", region: "Europa", type: "Dolce/Passito", grape: "Pedro Ximénez", aging: "Sistema Solera", verdict: "hits like", glassShape: "dessert_glass", wineColor: "#3B180B", bubble: false, vec: [5,4,5,5,5,3], aroma: "Uvetta passa, datteri, melassa, caffè e fichi caramellati.", palate: "Denso come velluto liquido, dolcissimo e infinito.", taste: "Esplosivo, sciropposo, opulento e totalmente fuori scala.", personality: "Esagerato, goloso e magnetico: non conosce le mezze misure e ti conquista con un'intensità travolgente.", pairing: "Gelato alla vaniglia, Cabrales DOP e cioccolato fondente." },
+            { id: 50, name: "Priorat", origin: "Catalogna, Spagna", region: "Europa", type: "Rosso", grape: "Garnacha, Cariñena", aging: "12-18 mesi", verdict: "grips like", glassShape: "bordeaux", wineColor: "#50091A", bubble: false, vec: [5,2,5,4,2,3], aroma: "Ardesia (llicorella), mora matura, timo e pepe nero.", palate: "Concentrato, minerale, tannino scultoreo e gran vigore.", taste: "Profondo, intenso, terroso e potente.", personality: "Raro, intenso e forgiato nelle sfide. Non è un tipo facile, ma ha un carisma magnetico.", pairing: "Carni rosse importanti, selvaggina e formaggi erborinati." },
+            { id: 51, name: "Txakoli", origin: "Paesi Baschi, Spagna", region: "Europa", type: "Bianco", grape: "Hondarrabi Zuri", aging: "Acciaio (leggera effervescenza)", verdict: "sparkles like", glassShape: "white_tulip", wineColor: "#ECEBC0", bubble: true, vec: [1,5,1,4,1,5], aroma: "Mela verde acerba, lime, erba tagliata e brezza oceanica.", palate: "Tagliente, leggerissimo, pizzicore naturale vivacissimo.", taste: "Elettrico, dissetante, ribelle e divertente.", personality: "Scattante, ironico e super socievole: versato dall'alto fa subito spettacolo!", pairing: "Pintxos baschi, acciughe del Cantabrico e Idiazabal." },
+            { id: 52, name: "Riesling Mosel", origin: "Mosella, Germania", region: "Europa", type: "Bianco", grape: "Riesling", aging: "Acciaio / Affinamento", verdict: "ages like", glassShape: "white_tulip", wineColor: "#EDE69F", bubble: false, vec: [2,5,5,3,3,4], aroma: "Pesca bianca, lime, ardesia e leggera nota di pietra focaia.", palate: "Equilibrio miracoloso tra acidità tagliente e dolcezza.", taste: "Elettrico, cristallino, elegante e quasi eterno.", personality: "Geniale, brillante e pieno di contrasti affascinanti: sembra leggero ma ha una profondità incredibile.", pairing: "Cucina asiatica, pesce affumicato e formaggi di capra." },
+            { id: 53, name: "Spätburgunder", origin: "Baden / Ahr, Germania", region: "Europa", type: "Rosso", grape: "Pinot Noir", aging: "12 mesi in botte", verdict: "flows like", glassShape: "burgundy", wineColor: "#992338", bubble: false, vec: [3,4,3,3,2,4], aroma: "Ciliegia acida, ribes, chiodi di garofano e sottobosco.", palate: "Fresco, slanciato, tannino sottile e grande pulizia.", taste: "Elegante, preciso, succoso e raffinato.", personality: "Preciso, sensibile e molto più caloroso di quanto sembri a prima vista.", pairing: "Pollame arrosto, funghi e piatti autunnali." },
+            { id: 54, name: "Grüner Veltliner", origin: "Wachau, Austria", region: "Europa", type: "Bianco", grape: "Grüner Veltliner", aging: "Acciaio", verdict: "tastes like", glassShape: "white_tulip", wineColor: "#E8E39E", bubble: false, vec: [2,5,3,3,1,4], aroma: "Pepe bianco, mela verde, pisello fresco e agrumi.", palate: "Fresco, croccante, speziato e super versatile.", taste: "Vivace, sapido, originale e gastronomico.", personality: "Sveglio, originale e con quel pizzico di pepe bianco nelle battute che rende tutto più interessante.", pairing: "Wiener Schnitzel, asparagi e cucina vegetariana." },
+            { id: 55, name: "Porto Vintage", origin: "Valle del Douro, Portogallo", region: "Europa", type: "Dolce/Passito", grape: "Touriga Nacional, Tinta Roriz", aging: "2 anni botte + decenni in bottiglia", verdict: "ages like", glassShape: "dessert_glass", wineColor: "#420714", bubble: false, vec: [5,3,5,3,5,3], aroma: "Mora in confettura, cioccolato fondente, viola e spezie.", palate: "Potente, vellutato, dolce e strutturato per vivere un secolo.", taste: "Maestoso, caldo, ricco e da meditazione.", personality: "Nobile, paziente e indimenticabile. Ama le serate lente davanti al camino e le amicizie che durano una vita.", pairing: "Stilton Blue, noci e dessert al cioccolato fondente." },
+            { id: 56, name: "Vinho Verde", origin: "Minho, Portogallo", region: "Europa", type: "Bianco", grape: "Loureiro, Alvarinho", aging: "Giovane (leggera bollicina)", verdict: "sparkles like", glassShape: "white_tulip", wineColor: "#EFF0BE", bubble: true, vec: [1,5,1,2,2,5], aroma: "Lime, melone bianco, fiori d'arancio e mela verde.", palate: "Leggerissimo, frizzantino naturale, super dissetante.", taste: "Fresco, spensierato, estivo e immediato.", personality: "Leggero come una brezza estiva: zero stress, sorriso contagioso e voglia di stare all'aria aperta.", pairing: "Sardine alla griglia, insalate e sushi." },
+            { id: 57, name: "Madeira", origin: "Isola di Madeira, Portogallo", region: "Europa", type: "Dolce/Passito", grape: "Sercial, Boal, Malvasia", aging: "Estufagem / Canteiro", verdict: "ages like", glassShape: "dessert_glass", wineColor: "#9E5317", bubble: false, vec: [4,3,5,5,4,3], aroma: "Caramello bruciato, noci tostate, scorza d'arancia e caffè.", palate: "Indistruttibile: acidità tagliente e ricchezza ossidativa.", taste: "Complesso, eterno, avventuroso e affascinante.", personality: "Resiliente all'estremo: più la vita lo mette alla prova, più diventa straordinario!", pairing: "Torta alle noci, formaggi stagionati e cioccolato." },
+            { id: 58, name: "Tokaji Aszú", origin: "Tokaj, Ungheria", region: "Europa", type: "Dolce/Passito", grape: "Furmint, Hárslevelű", aging: "2+ anni (muffa nobile)", verdict: "charms like", glassShape: "dessert_glass", wineColor: "#DF9C22", bubble: false, vec: [4,4,5,4,5,3], aroma: "Albicocca secca, miele di tiglio, zenzero e scorza d'arancia.", palate: "Ricco, setoso, dolcezza regale bilanciata da acidità viva.", taste: "Il 'Vino dei Re': luminoso, prezioso e incantevole.", personality: "Elegante, luminoso e con un fascino fiabesco. Rende speciale chiunque gli stia vicino.", pairing: "Foie gras, formaggi erborinati e dolci all'albicocca." },
+            { id: 59, name: "Assyrtiko Santorini", origin: "Santorini, Grecia", region: "Europa", type: "Bianco", grape: "Assyrtiko", aging: "Acciaio / Botte", verdict: "vibes like", glassShape: "white_tulip", wineColor: "#E8DC92", bubble: false, vec: [3,4,4,4,1,4], aroma: "Sale marino, limone, cenere vulcanica e pietra bagnata.", palate: "Potente, affilato, acidità fulminante e mineralità pura.", taste: "Solare, salino, fiero e indimenticabile.", personality: "Luminoso e indomabile come un'isola vulcanica: forte, autentico e pieno di carattere.", pairing: "Pesce alla griglia, Feta Greca DOP e calamari." },
+            { id: 60, name: "Retsina", origin: "Attica, Grecia", region: "Europa", type: "Bianco", grape: "Savatiano", aging: "Con resina di pino d'Aleppo", verdict: "vibes like", glassShape: "amber_glass", wineColor: "#E6D27F", bubble: false, vec: [3,3,1,5,1,4], aroma: "Resina di pino, rosmarino, agrumi e brezza mediterranea.", palate: "Secco, balsamico, spiazzante e antico.", taste: "Unico, divisivo, erbaceo e memorabile.", personality: "L'eccentrico doc del gruppo: o lo ami alla follia o resti spiazzato, ma non è mai banale.", pairing: "Meze greci, tzatziki, olive e Kefalotyri." },
+            { id: 61, name: "Chasselas Fendant", origin: "Vallese, Svizzera", region: "Europa", type: "Bianco", grape: "Chasselas", aging: "Acciaio", verdict: "flows like", glassShape: "white_tulip", wineColor: "#F2ECC2", bubble: false, vec: [2,5,1,2,2,5], aroma: "Fiori di tiglio, pietra focaia, mela dolce e mandorla.", palate: "Morbido, fresco, leggermente minerale e avvolgente.", taste: "Delicato, pulito, alpino e super conviviale.", personality: "Preciso, tranquillo e amante delle serate in baita: con lui si sta bene senza alcuno sforzo.", pairing: "Raclette du Valais, fonduta svizzera e Tête de Moine." },
+            { id: 62, name: "Saperavi Qvevri", origin: "Kakheti, Georgia", region: "Europa", type: "Orange/Macerato", grape: "Saperavi", aging: "Anfora interrata (Qvevri)", verdict: "vibes like", glassShape: "amber_glass", wineColor: "#4A091C", bubble: false, vec: [5,2,5,5,1,3], aroma: "Mora selvatica, melograno, terra, argilla e spezie antiche.", palate: "Profondo, tannico, ancestrale e vibrante.", taste: "Selvatico, autentico, potente e pieno di anima.", personality: "Spirito libero con radici antichissime: profondo, originale e totalmente fuori dai circuiti mainstream.", pairing: "Carni speziate, melanzane alle noci e formaggi rustici." },
+            { id: 63, name: "Plavac Mali", origin: "Dalmazia, Croazia", region: "Europa", type: "Rosso", grape: "Plavac Mali", aging: "12-18 mesi", verdict: "grips like", glassShape: "bordeaux", wineColor: "#5E0C1D", bubble: false, vec: [5,2,4,3,2,4], aroma: "Fichi maturi, carruba, pepe nero e macchia adriatica.", palate: "Robusto, tannico, caldo e baciato dal sole.", taste: "Fiero, intenso, rustico ed energico.", personality: "Solare ma tosto: un amico leale, energico e amante delle avventure sul mare.", pairing: "Agnello alla peka, tonno alla griglia e formaggi ovini." },
+
+            // --- RESTO DEL MONDO (12) ---
+            { id: 64, name: "Napa Valley Cabernet Sauvignon", origin: "California, USA", region: "Mondo", type: "Rosso", grape: "Cabernet Sauvignon", aging: "18-24 mesi rovere nuovo", verdict: "hits like", glassShape: "bordeaux", wineColor: "#4F0A18", bubble: false, vec: [5,3,5,2,3,4], aroma: "Cassis, vaniglia, moka, cioccolato e menta eucalipto.", palate: "Potente, opulento, vellutato e hollywoodiano.", taste: "Ricco, ambizioso, morbido e spettacolare.", personality: "Ambizioso, carismatico e abituato a puntare in alto. Quando entra in scena, tutti si girano.", pairing: "Ribeye steak alla griglia, burger gourmet e Cheddar Vintage." },
+            { id: 65, name: "Oregon Pinot Noir", origin: "Oregon, USA", region: "Mondo", type: "Rosso", grape: "Pinot Noir", aging: "12 mesi", verdict: "charms like", glassShape: "burgundy", wineColor: "#9E253A", bubble: false, vec: [3,4,3,3,2,4], aroma: "Mirtillo rosso, ciliegia, pino, terra umida e spezie.", palate: "Elegante, fresco, setoso e sincero.", taste: "Fine, naturale, equilibrato e seducente.", personality: "Raffinato ma rilassato: ama la natura, il buon gusto e le conversazioni autentiche.", pairing: "Salmone alla griglia, funghi finferli e anatra." },
+            { id: 66, name: "California Zinfandel", origin: "California, USA", region: "Mondo", type: "Rosso", grape: "Zinfandel", aging: "12 mesi", verdict: "hits like", glassShape: "bordeaux", wineColor: "#6B0F23", bubble: false, vec: [5,4,2,3,4,5], aroma: "Confettura di lamponi, pepe nero, cannella e liquirizia.", palate: "Esplosivo, succoso, caldo e super generoso.", taste: "Goloso, speziato, energico e travolgente.", personality: "Estroverso, divertente e sempre al centro del barbecue! Porta energia pura a ogni festa.", pairing: "Costine BBQ, pizza piccante e Pepper Jack." },
+            { id: 67, name: "Malbec di Mendoza", origin: "Mendoza, Argentina", region: "Mondo", type: "Rosso", grape: "Malbec", aging: "12 mesi in rovere", verdict: "flows like", glassShape: "bordeaux", wineColor: "#4B0B24", bubble: false, vec: [4,4,3,2,3,5], aroma: "Prugna nera, violetta, cacao e vaniglia dolce.", palate: "Morbido, vellutato, pieno e incredibilmente appagante.", taste: "Caloroso, avvolgente, fruttato e conviviale.", personality: "Appassionato, ospitale e re della brace: con lui le cene durano fino alle tre di notte tra risate.", pairing: "Asado argentino, empanadas e Provoleta." },
+            { id: 68, name: "Torrontés di Salta", origin: "Salta, Argentina", region: "Mondo", type: "Bianco", grape: "Torrontés", aging: "Acciaio", verdict: "charms like", glassShape: "white_tulip", wineColor: "#EFE5A0", bubble: false, vec: [2,5,1,4,3,5], aroma: "Gelsomino, petali di rosa, pesca e scorza di limone.", palate: "Sorprendentemente secco dopo un naso dolcissimo, fresco.", taste: "Aromatico, brillante, spiazzante e allegro.", personality: "Pieno di sorprese! All'inizio sembra tutto romantico e dolce, poi ti spiazza con la sua verve fresca.", pairing: "Empanadas piccanti, ceviche e cucina fusion." },
+            { id: 69, name: "Carménère", origin: "Valle Centrale, Cile", region: "Mondo", type: "Rosso", grape: "Carménère", aging: "10-14 mesi", verdict: "tastes like", glassShape: "bordeaux", wineColor: "#5A0D22", bubble: false, vec: [4,4,3,3,2,4], aroma: "Peperone arrostito, mora, cioccolato fondente e pepe verde.", palate: "Morbido, rotondo, speziato e avvolgente.", taste: "Originale, caldo, erbaceo-fruttato e affascinante.", personality: "Un po' misterioso e dal passato avventuroso: ama distinguersi con un tocco speziato inconfondibile.", pairing: "Carni speziate, tacos e formaggi semistagionati." },
+            { id: 70, name: "Marlborough Sauvignon Blanc", origin: "Marlborough, Nuova Zelanda", region: "Mondo", type: "Bianco", grape: "Sauvignon Blanc", aging: "Acciaio", verdict: "vibes like", glassShape: "white_tulip", wineColor: "#EBF0A8", bubble: false, vec: [2,5,1,3,2,5], aroma: "Frutto della passione, pompelmo, erba tagliata e lime.", palate: "Esplosivo, freschissimo, croccante e super vivace.", taste: "Elettrico, tropicale, schietto e contagioso.", personality: "Energia pura e sorriso aperto! Porta un'esplosione di freschezza e ottimismo in ogni conversazione.", pairing: "Caprino fresco, sushi, insalate esotiche e crostacei." },
+            { id: 71, name: "Barossa Valley Shiraz", origin: "Barossa Valley, Australia", region: "Mondo", type: "Rosso", grape: "Shiraz", aging: "14-18 mesi", verdict: "hits like", glassShape: "bordeaux", wineColor: "#460717", bubble: false, vec: [5,3,4,3,3,4], aroma: "Mora matura, pepe nero, eucalipto, liquirizia e cioccolato.", palate: "Potente, cremoso, muscoloso e spettacolare.", taste: "Intenso, solare, avvolgente e senza mezze misure.", personality: "Grande presenza scenica, cuore enorme e spirito d'avventura: ama vivere tutto al 100%.", pairing: "Bistecca alla griglia, agnello speziato e BBQ." },
+            { id: 72, name: "Pinotage", origin: "Stellenbosch, Sudafrica", region: "Mondo", type: "Rosso", grape: "Pinotage", aging: "12 mesi", verdict: "vibes like", glassShape: "bordeaux", wineColor: "#610F22", bubble: false, vec: [4,3,3,5,2,4], aroma: "Caffè tostato, prugna affumicata, cioccolato e spezie.", palate: "Corposo, grintoso, originale e affumicato.", taste: "Unico, audace, terroso e anticonvenzionale.", personality: "Un vero outsider fiero della propria identità: non somiglia a nessun altro e ne va fierissimo.", pairing: "Carne alla brace (braai), piatti affumicati e burger." },
+            { id: 73, name: "Chenin Blanc Stellenbosch", origin: "Stellenbosch, Sudafrica", region: "Mondo", type: "Bianco", grape: "Chenin Blanc", aging: "Acciaio / Botte", verdict: "flows like", glassShape: "white_tulip", wineColor: "#EEDB8B", bubble: false, vec: [3,4,3,2,3,5], aroma: "Mela cotogna, ananas, miele leggero e camomilla.", palate: "Ricco ma freschissimo, morbido e super versatile.", taste: "Solare, armonico, generoso e brillante.", personality: "Camaleontico e super empatico: si adatta a qualsiasi compagnia portando sempre buonumore.", pairing: "Pollo al curry, pesce alla griglia e formaggi cremosi." },
+            { id: 74, name: "Koshu", origin: "Yamanashi, Giappone", region: "Mondo", type: "Bianco", grape: "Koshu", aging: "Acciaio / Sur lie", verdict: "charms like", glassShape: "white_tulip", wineColor: "#F4F0D0", bubble: false, vec: [1,5,2,5,2,3], aroma: "Yuzu, pesca bianca, fiori di ciliegio e pietra bagnata.", palate: "Delicatissimo, leggero, armonioso e zen.", taste: "Sottile, pulito, poetico e raffinatissimo.", personality: "Esteta, calmo e profondo: trova la bellezza nel silenzio e nei dettagli che gli altri non notano.", pairing: "Sashimi, tempura leggera e Sakura Cheese." },
+            { id: 75, name: "Tannat", origin: "Canelones, Uruguay", region: "Mondo", type: "Rosso", grape: "Tannat", aging: "12-18 mesi", verdict: "grips like", glassShape: "bordeaux", wineColor: "#420616", bubble: false, vec: [5,1,5,4,1,3], aroma: "Mora nera, prugna secca, tabacco, cacao e pepe.", palate: "Tannini imponenti, denso, vigoroso e strutturato.", taste: "Potente, leale, tenace e indimenticabile.", personality: "Una roccia: tenace, protettivo e impossibile da piegare. Sotto la scorza dura batte un cuore nobilissimo.", pairing: "Asado, stufati ricchi e formaggi stagionati." }
+        ];
+
+        /* ============================================================================
+           3. QUIZ DA 10 DOMANDE A RISPOSTA CHIUSA
+           Ogni opzione somma un vettore delta [Corpo, Fresch, Invecch, Ecc, Dolc, Soc]
+           ============================================================================ */
+        const QUESTIONS = [
+            {
+                id: 1,
+                title: "È venerdì sera dopo una settimana intensa. Qual è il tuo habitat naturale?",
+                options: [
+                    { text: "Aperitivo spumeggiante in centro con 10 amici e brindisi a raffica.", emoji: "🥂", delta: [2, 5, 1, 2, 4, 5] },
+                    { text: "Divano, luci calde, calice dolce o vellutato e serie TV del cuore.", emoji: "🛋️", delta: [3, 4, 2, 2, 5, 3] },
+                    { text: "Enoteca silenziosa con grandi bottiglie d'annata e chiacchiere profonde.", emoji: "🍷", delta: [5, 2, 5, 3, 1, 2] },
+                    { text: "Vineria naturale underground a provare vini in anfora sconosciuti.", emoji: "⚡", delta: [4, 3, 3, 5, 1, 3] }
+                ]
+            },
+            {
+                id: 2,
+                title: "Che prima impressione fai quando entri in una stanza nuova?",
+                options: [
+                    { text: "Brioso, sorridente e metto subito allegria in giro.", emoji: "✨", delta: [1, 5, 1, 2, 4, 5] },
+                    { text: "Composto e un po' enigmatico: mi apro solo dopo aver osservato.", emoji: "🧐", delta: [4, 2, 5, 3, 1, 2] },
+                    { text: "Impossibile ignorarmi: porto carisma, profumo e personalità forte.", emoji: "🔥", delta: [5, 3, 3, 5, 2, 4] },
+                    { text: "Caloroso e alla mano: mi mescolo subito al gruppo senza sforzo.", emoji: "🤝", delta: [3, 4, 2, 1, 3, 5] }
+                ]
+            },
+            {
+                id: 3,
+                title: "Come descriverebbero il tuo senso dell'umorismo gli amici?",
+                options: [
+                    { text: "Tagliente, secco e un po' pungente (ma geniale).", emoji: "🌶️", delta: [4, 2, 3, 4, 1, 3] },
+                    { text: "Solare, leggero e pieno di battute che fanno ridere tutti.", emoji: "☀️", delta: [2, 5, 1, 1, 4, 5] },
+                    { text: "Eccentrico, surreale e totalmente imprevedibile.", emoji: "🌀", delta: [4, 3, 3, 5, 2, 3] },
+                    { text: "Sottile, elegante e pieno di citazioni raffinate.", emoji: "🎭", delta: [3, 3, 5, 3, 2, 3] }
+                ]
+            },
+            {
+                id: 4,
+                title: "Scegli il tuo stile vestiario (o vibe estetica) ideale:",
+                options: [
+                    { text: "Classico intramontabile: tagli sartoriali, colori profondi e zero mode passeggere.", emoji: "🧥", delta: [5, 2, 5, 1, 2, 3] },
+                    { text: "Fresco, luminoso e super curato, perfetto per un tramonto estivo.", emoji: "🕶️", delta: [2, 5, 1, 2, 3, 5] },
+                    { text: "Ricercato, vintage o con un dettaglio artistico fuori dagli schemi.", emoji: "🎨", delta: [4, 3, 4, 5, 2, 3] },
+                    { text: "Morbido, avvolgente e stiloso senza mai risultare rigido.", emoji: "🧶", delta: [3, 4, 2, 2, 4, 4] }
+                ]
+            },
+            {
+                id: 5,
+                title: "Come reagisci quando ti fanno un complimento sincero?",
+                options: [
+                    { text: "Arrossisco, mi sciolgo e lo ricambio subito con un abbraccio.", emoji: "🫠", delta: [2, 5, 1, 2, 5, 5] },
+                    { text: "Sorrido fiero: so bene quanto tempo e cura ci sono voluti.", emoji: "🏆", delta: [5, 2, 5, 2, 2, 3] },
+                    { text: "Brindo subito e trasformo il momento in una mini festa!", emoji: "🥂", delta: [2, 5, 2, 2, 3, 5] },
+                    { text: "Faccio una battuta ironica per restare un po' misterioso.", emoji: "😏", delta: [4, 3, 3, 4, 1, 3] }
+                ]
+            },
+            {
+                id: 6,
+                title: "Che rapporto hai con le regole e le tradizioni?",
+                options: [
+                    { text: "Le amo: i grandi classici esistono perché sono perfetti così.", emoji: "🏛️", delta: [4, 2, 5, 1, 2, 4] },
+                    { text: "Le studio bene... e poi le stravolgo a modo mio!", emoji: "🚀", delta: [4, 3, 3, 5, 2, 3] },
+                    { text: "Seguo il buon senso, ma vado soprattutto a istinto ed emozioni.", emoji: "🌿", delta: [3, 4, 2, 3, 3, 4] },
+                    { text: "L'unica regola che conta è godersi la compagnia!", emoji: "🎉", delta: [2, 5, 1, 2, 4, 5] }
+                ]
+            },
+            {
+                id: 7,
+                title: "Quale vacanza ti fa brillare gli occhi?",
+                options: [
+                    { text: "Isola mediterranea: mare cristallino, sole e cene all'aperto.", emoji: "🏝️", delta: [2, 5, 1, 2, 3, 5] },
+                    { text: "Tour tra castelli, cantine storiche e colline autunnali.", emoji: "🍂", delta: [5, 2, 5, 2, 2, 3] },
+                    { text: "Viaggio esotico e avventuroso dall'altra parte del mondo.", emoji: "🧭", delta: [4, 3, 2, 5, 3, 4] },
+                    { text: "Capitale europea tra musei, bistrot romantici e tramonti.", emoji: "🗼", delta: [3, 4, 4, 3, 3, 4] }
+                ]
+            },
+            {
+                id: 8,
+                title: "In una discussione accesa, qual è il tuo ruolo?",
+                options: [
+                    { text: "Dico la mia con fermezza e senza giri di parole: non indietreggio.", emoji: "⚡", delta: [5, 1, 4, 3, 1, 2] },
+                    { text: "Smorzo la tensione con una battuta e riporto il sorriso.", emoji: "🕊️", delta: [2, 5, 1, 1, 4, 5] },
+                    { text: "Ascolto tutti con calma e poi tiro fuori la sintesi perfetta.", emoji: "⚖️", delta: [4, 2, 5, 2, 2, 4] },
+                    { text: "Propongo un punto di vista talmente originale da spiazzare tutti.", emoji: "🦊", delta: [3, 3, 3, 5, 2, 3] }
+                ]
+            },
+            {
+                id: 9,
+                title: "Scegli il tuo superpotere sociale:",
+                options: [
+                    { text: "Accendere l'atmosfera di qualsiasi serata in 10 secondi netti.", emoji: "🥂", delta: [2, 5, 1, 2, 4, 5] },
+                    { text: "Lasciare un'impressione magnetica e indelebile su chi mi incontra.", emoji: "🔮", delta: [4, 3, 4, 5, 3, 3] },
+                    { text: "Essere il punto fermo su cui tutti possono sempre contare.", emoji: "🪨", delta: [5, 2, 5, 1, 2, 4] },
+                    { text: "Far sentire chiunque accolto, coccolato e a casa propria.", emoji: "💛", delta: [3, 4, 2, 2, 5, 5] }
+                ]
+            },
+            {
+                id: 10,
+                title: "Ultima domanda! Come vivi il passare del tempo?",
+                options: [
+                    { text: "Più passano gli anni, più divento interessante, complesso e prezioso.", emoji: "⏳", delta: [5, 2, 5, 2, 2, 3] },
+                    { text: "Vivo il presente al 100%: fresco, leggero e qui e ora!", emoji: "🌱", delta: [1, 5, 1, 2, 4, 5] },
+                    { text: "Mi reinvento spesso e amo scoprire lati nuovi di me.", emoji: "🦋", delta: [3, 4, 2, 5, 3, 4] },
+                    { text: "Senza fretta: assaporo ogni momento come un calice da meditazione.", emoji: "🌙", delta: [4, 3, 5, 4, 4, 2] }
+                ]
+            }
+        ];
+
+        /* ============================================================================
+           4. GENERATORE ILLUSTRAZIONI SVG PERSONALIZZATE PER OGNI VINO
+           8 forme di calici realistici (viewBox 0 0 200 160) con liquido e bollicine
+           ============================================================================ */
+        let svgUidCounter = 0;
+
+        function renderWineSVG(wine, sizeClass = "w-28 h-24") {
+            const uid = "wn_" + (++svgUidCounter) + "_" + wine.id;
+            const color = wine.wineColor || "#7F1D1D";
+            const shape = wine.glassShape || "bordeaux";
+            const hasBubbles = !!wine.bubble;
+
+            const bubblesSVG = hasBubbles ? `
+                <g fill="#FFFFFF" opacity="0.72">
+                    <circle cx="96" cy="76" r="1.4"/>
+                    <circle cx="103" cy="68" r="1.8"/>
+                    <circle cx="99" cy="58" r="1.3"/>
+                    <circle cx="105" cy="52" r="1.6"/>
+                    <circle cx="94" cy="48" r="1.2"/>
+                    <circle cx="101" cy="42" r="1.5"/>
+                    <circle cx="97" cy="84" r="1.1"/>
+                </g>
+            ` : '';
+
+            let inner = "";
+
+            if (shape === "burgundy") {
+                // Ampio calice ballon per grandi rossi eleganti
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_liq" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${color}" stop-opacity="0.95"/>
+                            <stop offset="100%" stop-color="#29040C" stop-opacity="0.92"/>
+                        </linearGradient>
+                        <clipPath id="${uid}_clip">
+                            <path d="M 68 24 C 52 54, 52 94, 100 98 C 148 94, 148 54, 132 24 Z"/>
+                        </clipPath>
+                    </defs>
+                    <ellipse cx="100" cy="148" rx="34" ry="6" fill="rgba(41,37,36,0.12)"/>
+                    <!-- Base e stelo -->
+                    <ellipse cx="100" cy="145" rx="26" ry="5" fill="#F5F5F4" stroke="#78716C" stroke-width="1.6"/>
+                    <path d="M 97 98 L 96 144 M 103 98 L 104 144" stroke="#78716C" stroke-width="1.6" fill="none"/>
+                    <rect x="97.5" y="98" width="5" height="45" fill="rgba(255,255,255,0.65)"/>
+                    <!-- Liquido -->
+                    <g clip-path="url(#${uid}_clip)">
+                        <rect x="48" y="60" width="104" height="44" fill="url(#${uid}_liq)"/>
+                        <ellipse cx="100" cy="60" rx="44" ry="7" fill="${color}" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
+                    </g>
+                    <!-- Coppa vetro -->
+                    <path d="M 68 24 C 52 54, 52 94, 100 98 C 148 94, 148 54, 132 24" fill="rgba(255,255,255,0.16)" stroke="#78716C" stroke-width="2" stroke-linejoin="round"/>
+                    <ellipse cx="100" cy="24" rx="32" ry="6" fill="rgba(255,255,255,0.22)" stroke="#78716C" stroke-width="1.8"/>
+                    <!-- Riflesso vetro -->
+                    <path d="M 67 42 C 62 58, 64 74, 74 84" stroke="#FFFFFF" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.65"/>
+                `;
+            } else if (shape === "bordeaux") {
+                // Calice alto e slanciato per rossi strutturati
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_liq" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${color}" stop-opacity="0.96"/>
+                            <stop offset="100%" stop-color="#24040B" stop-opacity="0.92"/>
+                        </linearGradient>
+                        <clipPath id="${uid}_clip">
+                            <path d="M 72 20 C 64 56, 66 94, 100 98 C 134 94, 136 56, 128 20 Z"/>
+                        </clipPath>
+                    </defs>
+                    <ellipse cx="100" cy="148" rx="32" ry="6" fill="rgba(41,37,36,0.12)"/>
+                    <ellipse cx="100" cy="145" rx="25" ry="5" fill="#F5F5F4" stroke="#78716C" stroke-width="1.6"/>
+                    <rect x="97.5" y="98" width="5" height="45" fill="rgba(255,255,255,0.7)"/>
+                    <path d="M 97 98 L 96 144 M 103 98 L 104 144" stroke="#78716C" stroke-width="1.6" fill="none"/>
+                    <g clip-path="url(#${uid}_clip)">
+                        <rect x="58" y="54" width="84" height="48" fill="url(#${uid}_liq)"/>
+                        <ellipse cx="100" cy="54" rx="34" ry="6" fill="${color}" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
+                    </g>
+                    <path d="M 72 20 C 64 56, 66 94, 100 98 C 134 94, 136 56, 128 20" fill="rgba(255,255,255,0.16)" stroke="#78716C" stroke-width="2"/>
+                    <ellipse cx="100" cy="20" rx="28" ry="5.5" fill="rgba(255,255,255,0.22)" stroke="#78716C" stroke-width="1.8"/>
+                    <path d="M 74 36 C 71 54, 72 72, 79 84" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.65"/>
+                `;
+            } else if (shape === "flute") {
+                // Flûte slanciato con perlage
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_liq" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${color}" stop-opacity="0.92"/>
+                            <stop offset="100%" stop-color="#D4AF37" stop-opacity="0.72"/>
+                        </linearGradient>
+                        <clipPath id="${uid}_clip">
+                            <path d="M 84 16 L 80 76 C 80 94, 90 100, 100 100 C 110 100, 120 94, 120 76 L 116 16 Z"/>
+                        </clipPath>
+                    </defs>
+                    <ellipse cx="100" cy="148" rx="28" ry="5.5" fill="rgba(41,37,36,0.12)"/>
+                    <ellipse cx="100" cy="145" rx="22" ry="4.5" fill="#F5F5F4" stroke="#78716C" stroke-width="1.6"/>
+                    <rect x="98" y="100" width="4" height="44" fill="rgba(255,255,255,0.7)"/>
+                    <path d="M 97.5 100 L 97 144 M 102.5 100 L 103 144" stroke="#78716C" stroke-width="1.5" fill="none"/>
+                    <g clip-path="url(#${uid}_clip)">
+                        <rect x="76" y="34" width="48" height="68" fill="url(#${uid}_liq)"/>
+                        <ellipse cx="100" cy="34" rx="18" ry="3.8" fill="#FFFBEB" opacity="0.75"/>
+                        ${bubblesSVG}
+                    </g>
+                    <path d="M 84 16 L 80 76 C 80 94, 90 100, 100 100 C 110 100, 120 94, 120 76 L 116 16" fill="rgba(255,255,255,0.15)" stroke="#78716C" stroke-width="2"/>
+                    <ellipse cx="100" cy="16" rx="16" ry="3.5" fill="rgba(255,255,255,0.22)" stroke="#78716C" stroke-width="1.7"/>
+                    <path d="M 86 28 L 84 74" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.7"/>
+                `;
+            } else if (shape === "coupe") {
+                // Coppa vintage elegante con bollicine
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_liq" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="${color}" stop-opacity="0.92"/>
+                            <stop offset="100%" stop-color="${color}" stop-opacity="0.75"/>
+                        </linearGradient>
+                        <clipPath id="${uid}_clip">
+                            <path d="M 52 44 C 52 78, 74 90, 100 90 C 126 90, 148 78, 148 44 Z"/>
+                        </clipPath>
+                    </defs>
+                    <ellipse cx="100" cy="148" rx="32" ry="6" fill="rgba(41,37,36,0.12)"/>
+                    <ellipse cx="100" cy="145" rx="26" ry="5" fill="#F5F5F4" stroke="#78716C" stroke-width="1.6"/>
+                    <rect x="97.5" y="90" width="5" height="54" fill="rgba(255,255,255,0.7)"/>
+                    <path d="M 97 90 L 96 144 M 103 90 L 104 144" stroke="#78716C" stroke-width="1.6" fill="none"/>
+                    <g clip-path="url(#${uid}_clip)">
+                        <rect x="48" y="54" width="104" height="40" fill="url(#${uid}_liq)"/>
+                        <ellipse cx="100" cy="54" rx="45" ry="7" fill="${color}" stroke="rgba(255,255,255,0.5)" stroke-width="1.3"/>
+                        ${bubblesSVG}
+                    </g>
+                    <path d="M 52 44 C 52 78, 74 90, 100 90 C 126 90, 148 78, 148 44" fill="rgba(255,255,255,0.16)" stroke="#78716C" stroke-width="2"/>
+                    <ellipse cx="100" cy="44" rx="48" ry="8" fill="rgba(255,255,255,0.22)" stroke="#78716C" stroke-width="1.8"/>
+                    <path d="M 62 56 C 65 70, 74 78, 86 82" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.65"/>
+                `;
+            } else if (shape === "white_tulip") {
+                // Calice a tulipano medio per bianchi freschi e aromatici
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_liq" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${color}" stop-opacity="0.92"/>
+                            <stop offset="100%" stop-color="#D4AF37" stop-opacity="0.68"/>
+                        </linearGradient>
+                        <clipPath id="${uid}_clip">
+                            <path d="M 76 26 C 68 58, 72 92, 100 96 C 128 92, 132 58, 124 26 Z"/>
+                        </clipPath>
+                    </defs>
+                    <ellipse cx="100" cy="148" rx="30" ry="5.5" fill="rgba(41,37,36,0.12)"/>
+                    <ellipse cx="100" cy="145" rx="23" ry="4.8" fill="#F5F5F4" stroke="#78716C" stroke-width="1.6"/>
+                    <rect x="97.5" y="96" width="5" height="48" fill="rgba(255,255,255,0.7)"/>
+                    <path d="M 97 96 L 96 144 M 103 96 L 104 144" stroke="#78716C" stroke-width="1.6" fill="none"/>
+                    <g clip-path="url(#${uid}_clip)">
+                        <rect x="64" y="56" width="72" height="44" fill="url(#${uid}_liq)"/>
+                        <ellipse cx="100" cy="56" rx="29" ry="5.5" fill="#FFFBEB" opacity="0.65"/>
+                        ${bubblesSVG}
+                    </g>
+                    <path d="M 76 26 C 68 58, 72 92, 100 96 C 128 92, 132 58, 124 26" fill="rgba(255,255,255,0.16)" stroke="#78716C" stroke-width="2"/>
+                    <ellipse cx="100" cy="26" rx="24" ry="5" fill="rgba(255,255,255,0.22)" stroke="#78716C" stroke-width="1.8"/>
+                    <path d="M 78 40 C 75 56, 77 72, 84 84" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.68"/>
+                `;
+            } else if (shape === "rose_glass") {
+                // Calice svasato per rosati
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_liq" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${color}" stop-opacity="0.92"/>
+                            <stop offset="100%" stop-color="#BE123C" stop-opacity="0.55"/>
+                        </linearGradient>
+                        <clipPath id="${uid}_clip">
+                            <path d="M 70 28 C 72 48, 66 86, 100 95 C 134 86, 128 48, 130 28 Z"/>
+                        </clipPath>
+                    </defs>
+                    <ellipse cx="100" cy="148" rx="30" ry="5.5" fill="rgba(41,37,36,0.12)"/>
+                    <ellipse cx="100" cy="145" rx="24" ry="4.8" fill="#F5F5F4" stroke="#78716C" stroke-width="1.6"/>
+                    <rect x="97.5" y="95" width="5" height="49" fill="rgba(255,255,255,0.7)"/>
+                    <path d="M 97 95 L 96 144 M 103 95 L 104 144" stroke="#78716C" stroke-width="1.6" fill="none"/>
+                    <g clip-path="url(#${uid}_clip)">
+                        <rect x="64" y="56" width="72" height="44" fill="url(#${uid}_liq)"/>
+                        <ellipse cx="100" cy="56" rx="29" ry="5.5" fill="${color}" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+                        ${bubblesSVG}
+                    </g>
+                    <path d="M 70 28 C 72 48, 66 86, 100 95 C 134 86, 128 48, 130 28" fill="rgba(255,255,255,0.16)" stroke="#78716C" stroke-width="2"/>
+                    <ellipse cx="100" cy="28" rx="30" ry="5.5" fill="rgba(255,255,255,0.22)" stroke="#78716C" stroke-width="1.8"/>
+                    <path d="M 76 46 C 75 62, 78 74, 86 83" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.7"/>
+                `;
+            } else if (shape === "dessert_glass") {
+                // Calice piccolo da meditazione/passito
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_liq" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${color}" stop-opacity="0.96"/>
+                            <stop offset="100%" stop-color="#451A03" stop-opacity="0.88"/>
+                        </linearGradient>
+                        <clipPath id="${uid}_clip">
+                            <path d="M 80 44 C 74 68, 78 96, 100 99 C 122 96, 126 68, 120 44 Z"/>
+                        </clipPath>
+                    </defs>
+                    <ellipse cx="100" cy="148" rx="28" ry="5.5" fill="rgba(41,37,36,0.12)"/>
+                    <ellipse cx="100" cy="145" rx="22" ry="4.5" fill="#F5F5F4" stroke="#78716C" stroke-width="1.6"/>
+                    <rect x="97.5" y="99" width="5" height="45" fill="rgba(255,255,255,0.7)"/>
+                    <path d="M 97 99 L 96 144 M 103 99 L 104 144" stroke="#78716C" stroke-width="1.6" fill="none"/>
+                    <g clip-path="url(#${uid}_clip)">
+                        <rect x="70" y="66" width="60" height="36" fill="url(#${uid}_liq)"/>
+                        <ellipse cx="100" cy="66" rx="22" ry="4.5" fill="${color}" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+                    </g>
+                    <path d="M 80 44 C 74 68, 78 96, 100 99 C 122 96, 126 68, 120 44" fill="rgba(255,255,255,0.16)" stroke="#78716C" stroke-width="2"/>
+                    <ellipse cx="100" cy="44" rx="20" ry="4.5" fill="rgba(255,255,255,0.22)" stroke="#78716C" stroke-width="1.8"/>
+                    <path d="M 82 56 C 80 68, 82 80, 88 88" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.68"/>
+                `;
+            } else if (shape === "amber_glass") {
+                // Calice artistico da macerato/orange wine con base sfaccettata
+                inner = `
+                    <defs>
+                        <linearGradient id="${uid}_liq" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="${color}" stop-opacity="0.95"/>
+                            <stop offset="100%" stop-color="#78350F" stop-opacity="0.88"/>
+                        </linearGradient>
+                        <clipPath id="${uid}_clip">
+                            <path d="M 74 26 L 62 72 L 100 98 L 138 72 L 126 26 Z"/>
+                        </clipPath>
+                    </defs>
+                    <ellipse cx="100" cy="148" rx="32" ry="6" fill="rgba(41,37,36,0.12)"/>
+                    <ellipse cx="100" cy="145" rx="25" ry="5" fill="#F5F5F4" stroke="#78716C" stroke-width="1.6"/>
+                    <rect x="97.5" y="98" width="5" height="46" fill="rgba(255,255,255,0.7)"/>
+                    <path d="M 97 98 L 96 144 M 103 98 L 104 144" stroke="#78716C" stroke-width="1.6" fill="none"/>
+                    <g clip-path="url(#${uid}_clip)">
+                        <rect x="58" y="56" width="84" height="46" fill="url(#${uid}_liq)"/>
+                        <ellipse cx="100" cy="56" rx="34" ry="6" fill="${color}" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+                    </g>
+                    <path d="M 74 26 L 62 72 L 100 98 L 138 72 L 126 26" fill="rgba(255,255,255,0.15)" stroke="#78716C" stroke-width="2" stroke-linejoin="round"/>
+                    <ellipse cx="100" cy="26" rx="26" ry="5" fill="rgba(255,255,255,0.22)" stroke="#78716C" stroke-width="1.8"/>
+                    <path d="M 76 38 L 69 68 L 84 82" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+                `;
+            }
+
+            return `
+                <svg viewBox="0 0 200 160" class="${sizeClass} shrink-0 drop-shadow-sm" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${wine.name}">
+                    ${inner}
+                </svg>
+            `;
+        }
+
+        /* ============================================================================
+           5. STATO APPLICATIVO
+           ============================================================================ */
+        const state = {
+            view: 'home',            // 'home' | 'quiz' | 'result' | 'polaroid' | 'database'
+            currentQuestion: 0,
+            answers: [],             // indici opzioni scelte
+            matchedWine: null,
+            runnerUps: [],           // 2° e 3° classificato con % affinità
+            matchPercent: 98,
+            // Card condivisibile (Studio Polaroid)
+            personName: '',
+            uploadedImage: null,
+            selectedVerdict: null,
+            verdictLang: 'it',       // 'it' | 'en'
+            polaroidSearch: '',
+            // Filtri database
+            dbSearch: '',
+            dbRegionFilter: 'all',
+            dbTypeFilter: 'all',
+            dbVerdictFilter: 'all'
+        };
+
+        /* ============================================================================
+           6. UTILITY: TOAST, NAVIGAZIONE E MATCHING 6D
+           ============================================================================ */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rosewine-600 text-white' : 'bg-burgundy-800 text-white';
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-sm font-bold flex items-center gap-2 fade-in ${bg}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function updateNavbarHighlight() {
+            const ids = ['home', 'quiz', 'polaroid', 'database'];
+            ids.forEach(id => {
+                const el = document.getElementById('nav-' + id);
+                if (!el) return;
+                if (id === 'polaroid') {
+                    el.className = state.view === 'polaroid'
+                        ? 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors bg-burgundy-700 text-white shadow-sm'
+                        : 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors bg-champagne-200 hover:bg-champagne-400 text-burgundy-800 shadow-sm';
+                } else {
+                    const isActive = state.view === id || (id === 'quiz' && state.view === 'result');
+                    el.className = isActive
+                        ? 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors bg-burgundy-700 text-white shadow-sm'
+                        : 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors text-stone-700 hover:bg-parchment-200';
+                }
+            });
+        }
+
+        function navigateTo(view) {
+            state.view = view;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            render();
+        }
+
+        function startQuiz() {
+            state.currentQuestion = 0;
+            state.answers = [];
+            navigateTo('quiz');
+        }
+
+        function openPolaroidStudio(wineId = null) {
+            if (wineId !== null) {
+                const found = WINES.find(w => w.id === wineId);
+                if (found) {
+                    state.matchedWine = found;
+                    state.selectedVerdict = found.verdict;
+                }
+            } else if (!state.matchedWine) {
+                state.matchedWine = WINES[0];
+                state.selectedVerdict = WINES[0].verdict;
+            }
+            closeWineModal();
+            state.polaroidSearch = '';
+            navigateTo('polaroid');
+        }
+
+        function computeMatch() {
+            const totals = [0, 0, 0, 0, 0, 0];
+            let hashSeed = 0;
+            state.answers.forEach((optIdx, qIdx) => {
+                const opt = QUESTIONS[qIdx].options[optIdx];
+                if (!opt) return;
+                opt.delta.forEach((val, dim) => {
+                    totals[dim] += val;
+                });
+                hashSeed = (hashSeed * 31 + (optIdx + 1) * (qIdx + 7)) % 997;
+            });
+            const userVec = totals.map(t => t / QUESTIONS.length);
+
+            const scored = WINES.map(wine => {
+                let sqSum = 0;
+                for (let i = 0; i < 6; i++) {
+                    const diff = userVec[i] - wine.vec[i];
+                    sqSum += diff * diff;
+                }
+                const dist = Math.sqrt(sqSum);
+                const deterministicJitter = ((hashSeed + wine.id * 17) % 19) * 0.009;
+                const finalDist = dist + deterministicJitter;
+                const affinity = Math.max(62, Math.min(99, Math.round(100 - dist * 9.5)));
+                return { wine, finalDist, affinity };
+            });
+
+            scored.sort((a, b) => a.finalDist - b.finalDist);
+
+            state.matchedWine = scored[0].wine;
+            state.matchPercent = scored[0].affinity;
+            state.selectedVerdict = scored[0].wine.verdict;
+            state.runnerUps = [scored[1], scored[2]];
+        }
+
+        function selectOption(optIdx) {
+            state.answers[state.currentQuestion] = optIdx;
+            if (state.currentQuestion < QUESTIONS.length - 1) {
+                state.currentQuestion++;
+                render();
+            } else {
+                computeMatch();
+                navigateTo('result');
+            }
+        }
+
+        function prevQuestion() {
+            if (state.currentQuestion > 0) {
+                state.currentQuestion--;
+                render();
+            }
+        }
+
+        /* ============================================================================
+           7. COMPONENTI UI CONDIVISI (BADGE VERDETTO & TOGGLE LINGUA IT/EN)
+           ============================================================================ */
+        function renderVerdictBadge(verdictKey) {
+            const cfg = VERDICTS[verdictKey] || VERDICTS["tastes like"];
+            const label = getVerdictLabel(verdictKey);
+            return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${cfg.bg} ${cfg.text} shadow-sm">${cfg.emoji} ${label}</span>`;
+        }
+
+        function renderLangToggle() {
+            return `
+                <div class="inline-flex items-center bg-parchment-100 p-1 rounded-xl border border-stone-200 text-xs font-bold shrink-0">
+                    <button onclick="setVerdictLang('it')"
+                        class="px-2.5 py-1 rounded-lg transition-all ${state.verdictLang === 'it' ? 'bg-burgundy-700 text-white shadow-sm' : 'text-stone-600 hover:bg-parchment-200'}">
+                        🇮🇹 IT
+                    </button>
+                    <button onclick="setVerdictLang('en')"
+                        class="px-2.5 py-1 rounded-lg transition-all ${state.verdictLang === 'en' ? 'bg-burgundy-700 text-white shadow-sm' : 'text-stone-600 hover:bg-parchment-200'}">
+                        🇬🇧 EN
+                    </button>
+                </div>
+            `;
+        }
+
+        function setVerdictLang(lang) {
+            if (state.verdictLang === lang) return;
+            state.verdictLang = lang;
+            render();
+        }
+
+        /* ============================================================================
+           8. VISTE PRINCIPALI (HOME, QUIZ, RISULTATO, STUDIO POLAROID, ATLANTE)
+           ============================================================================ */
+
+        /* --- VISTA HOME --- */
+        function renderHome() {
+            // Barolo (id 1), Champagne Brut (id 31), Primitivo di Manduria (id 9), Saperavi Qvevri (id 62)
+            const sampleWines = [WINES[0], WINES[30], WINES[8], WINES[61]];
+            return `
+                <section class="fade-in text-center max-w-4xl mx-auto py-4 sm:py-8">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-vine-100 border border-vine-600/30 text-vine-700 text-xs sm:text-sm font-bold mb-5 shadow-sm">
+                        <span>🍷</span>
+                        <span>Sommelierie Caratteriale &amp; Atlante Enologico</span>
+                    </div>
+
+                    <h2 class="font-serif text-4xl sm:text-6xl font-extrabold text-burgundy-800 leading-tight mb-4">
+                        Che Vino Sei?
+                    </h2>
+                    <p class="text-base sm:text-lg text-stone-600 max-w-2xl mx-auto mb-8 leading-relaxed">
+                        Scopri se <strong class="text-stone-900">spumeggi come</strong> un Franciacorta, <strong class="text-stone-900">invecchi come</strong> un Barolo, <strong class="text-stone-900">allappi come</strong> un Sagrantino o <strong class="text-stone-900">hai le vibes di</strong> un Orange Wine georgiano!
+                    </p>
+
+                    <!-- Mini galleria illustrata -->
+                    <div class="flex items-center justify-center gap-3 sm:gap-5 mb-8 flex-wrap">
+                        ${sampleWines.map(w => `
+                            <div onclick="openWineModal(${w.id})" class="cursor-pointer bg-white/90 px-4 py-3 rounded-2xl border border-stone-200 shadow-sm hover:-translate-y-1 transition-transform flex flex-col items-center">
+                                ${renderWineSVG(w, "w-20 h-20")}
+                                <span class="text-xs font-bold text-stone-700 mt-1">${w.name.split(' ')[0]}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Bottoni Azione -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-12 flex-wrap">
+                        <button onclick="startQuiz()" class="w-full sm:w-auto px-7 py-4 rounded-2xl bg-gradient-to-r from-burgundy-800 to-burgundy-600 hover:from-burgundy-700 hover:to-burgundy-800 text-white font-bold text-base sm:text-lg shadow-lg shadow-burgundy-800/20 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2.5">
+                            <span>🚀</span>
+                            <span>Inizia il Quiz</span>
+                        </button>
+                        <button onclick="openPolaroidStudio()" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-champagne-200 hover:bg-champagne-400 text-burgundy-800 font-bold text-base shadow-md transition-all flex items-center justify-center gap-2">
+                            <span>📸</span>
+                            <span>Crea Polaroid</span>
+                        </button>
+                        <button onclick="navigateTo('database')" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-white hover:bg-parchment-100 text-stone-800 font-bold text-base border-2 border-stone-300 shadow-sm transition-all flex items-center justify-center gap-2">
+                            <span>📚</span>
+                            <span>Esplora l'Atlante</span>
+                        </button>
+                    </div>
+
+                    <!-- 3 Pannelli Caratteristiche Generali -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
+                        <div class="bg-white/90 p-5 rounded-3xl border border-stone-200 shadow-sm">
+                            <div class="text-3xl mb-2">🧠</div>
+                            <h3 class="font-serif font-bold text-lg text-stone-900 mb-1">Quiz Enologico</h3>
+                            <p class="text-sm text-stone-600 leading-relaxed">Scopri quale vino rispecchia carattere, bouquet e attitudine attraverso un algoritmo a 6 dimensioni.</p>
+                        </div>
+                        <div class="bg-white/90 p-5 rounded-3xl border border-stone-200 shadow-sm">
+                            <div class="text-3xl mb-2">🌍</div>
+                            <h3 class="font-serif font-bold text-lg text-stone-900 mb-1">Atlante da 75 Vini</h3>
+                            <p class="text-sm text-stone-600 leading-relaxed">Un database illustrato con schede organolettiche, profili ironici e abbinamenti dall'Italia, dall'Europa e dal Mondo.</p>
+                        </div>
+                        <div class="bg-white/90 p-5 rounded-3xl border border-stone-200 shadow-sm">
+                            <div class="text-3xl mb-2">📸</div>
+                            <h3 class="font-serif font-bold text-lg text-stone-900 mb-1">Studio Polaroid</h3>
+                            <p class="text-sm text-stone-600 leading-relaxed">Carica una foto, scegli il vino e la frase ironica in italiano o inglese, e scarica subito la card PNG 1080×1350.</p>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        /* --- VISTA QUIZ --- */
+        function renderQuiz() {
+            const q = QUESTIONS[state.currentQuestion];
+            const progress = Math.round(((state.currentQuestion + 1) / QUESTIONS.length) * 100);
+
+            return `
+                <section class="fade-in max-w-2xl mx-auto py-2 sm:py-6">
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-2">
+                            <span>Domanda ${state.currentQuestion + 1} di ${QUESTIONS.length}</span>
+                            <span>${progress}%</span>
+                        </div>
+                        <div class="w-full h-3 bg-parchment-200 rounded-full overflow-hidden border border-stone-200">
+                            <div class="h-full bg-gradient-to-r from-champagne-400 to-burgundy-700 rounded-full transition-all duration-300" style="width: ${progress}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/95 rounded-3xl border border-stone-200 shadow-lg p-6 sm:p-8">
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-stone-900 mb-6 leading-snug">
+                            ${q.title}
+                        </h2>
+
+                        <div class="space-y-3">
+                            ${q.options.map((opt, idx) => {
+                                const selected = state.answers[state.currentQuestion] === idx;
+                                return `
+                                    <button onclick="selectOption(${idx})"
+                                        class="w-full text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex items-center gap-4 group
+                                        ${selected
+                                            ? 'border-burgundy-700 bg-parchment-100 shadow-sm'
+                                            : 'border-stone-200 bg-parchment-50/70 hover:border-burgundy-600 hover:bg-parchment-100/80'}">
+                                        <span class="text-2xl sm:text-3xl shrink-0 transform group-hover:scale-110 transition-transform">${opt.emoji}</span>
+                                        <span class="text-sm sm:text-base font-semibold text-stone-800 leading-snug">${opt.text}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between">
+                            <button onclick="prevQuestion()" ${state.currentQuestion === 0 ? 'disabled' : ''}
+                                class="px-4 py-2 rounded-xl text-sm font-bold transition-colors ${state.currentQuestion === 0 ? 'text-stone-300 cursor-not-allowed' : 'text-stone-600 hover:bg-parchment-200'}">
+                                ← Indietro
+                            </button>
+                            <button onclick="navigateTo('home')" class="text-xs font-bold text-stone-400 hover:text-stone-600">
+                                Esci dal quiz
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        /* --- VISTA RISULTATO --- */
+        function renderResult() {
+            const w = state.matchedWine || WINES[0];
+            return `
+                <section class="fade-in space-y-8">
+                    <!-- Scheda Risultato Principale -->
+                    <div class="bg-white/95 rounded-3xl border border-stone-200 shadow-xl p-6 sm:p-8">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-burgundy-800 bg-champagne-200/80 px-3 py-1 rounded-full">
+                                🎉 Il tuo Vinum Match • Affinità ${state.matchPercent}%
+                            </span>
+                            <div class="flex items-center gap-2">
+                                ${renderVerdictBadge(w.verdict)}
+                                ${renderLangToggle()}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                            <div class="md:col-span-4 bg-parchment-100 rounded-3xl border border-stone-200 p-6 flex flex-col items-center justify-center">
+                                ${renderWineSVG(w, "w-44 h-36")}
+                                <span class="mt-3 text-xs font-bold text-stone-600 uppercase tracking-wider text-center">${formatOrigin(w.origin)}</span>
+                                <span class="mt-1 text-[11px] font-extrabold text-burgundy-700 bg-white px-2.5 py-0.5 rounded-full border border-stone-200">${w.type}</span>
+                            </div>
+
+                            <div class="md:col-span-8 space-y-4">
+                                <div>
+                                    <h2 class="font-serif text-3xl sm:text-4xl font-extrabold text-burgundy-800 leading-tight">${w.name}</h2>
+                                    <p class="text-sm font-semibold text-stone-500 mt-1">Vitigno: ${w.grape} • Affinamento: ${w.aging}</p>
+                                </div>
+
+                                <div class="bg-parchment-100/90 border border-stone-200 rounded-2xl p-4">
+                                    <p class="text-xs font-extrabold uppercase tracking-wider text-burgundy-700 mb-1">Profilo Caratteriale</p>
+                                    <p class="text-sm sm:text-base text-stone-800 font-medium leading-relaxed">${w.personality}</p>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                                    <div class="bg-parchment-50 p-3.5 rounded-2xl border border-stone-200/70">
+                                        <span class="font-bold text-stone-900 block mb-0.5">👃 Bouquet</span>
+                                        <span class="text-stone-600">${w.aroma}</span>
+                                    </div>
+                                    <div class="bg-parchment-50 p-3.5 rounded-2xl border border-stone-200/70">
+                                        <span class="font-bold text-stone-900 block mb-0.5">🍷 Struttura</span>
+                                        <span class="text-stone-600">${w.palate}</span>
+                                    </div>
+                                    <div class="bg-parchment-50 p-3.5 rounded-2xl border border-stone-200/70">
+                                        <span class="font-bold text-stone-900 block mb-0.5">👅 Gusto &amp; Finale</span>
+                                        <span class="text-stone-600">${w.taste}</span>
+                                    </div>
+                                    <div class="bg-parchment-50 p-3.5 rounded-2xl border border-stone-200/70">
+                                        <span class="font-bold text-stone-900 block mb-0.5">🧀 Abbinamento Ideale</span>
+                                        <span class="text-stone-600">${w.pairing}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vini Affini (2° e 3°) -->
+                        ${state.runnerUps.length > 0 ? `
+                            <div class="mt-7 pt-6 border-t border-stone-100">
+                                <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-500 mb-3">🍷 Altri Vini Affini al tuo profilo</h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    ${state.runnerUps.map(r => `
+                                        <div onclick="openWineModal(${r.wine.id})" class="cursor-pointer bg-parchment-50 hover:bg-parchment-100 p-3.5 rounded-2xl border border-stone-200 flex items-center gap-3 transition-colors">
+                                            ${renderWineSVG(r.wine, "w-14 h-14")}
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <h4 class="font-serif font-bold text-stone-900 truncate">${r.wine.name}</h4>
+                                                    <span class="text-xs font-extrabold text-burgundy-700 bg-champagne-200/80 px-2 py-0.5 rounded-full shrink-0">${r.affinity}%</span>
+                                                </div>
+                                                <p class="text-xs text-stone-500 truncate">${formatOrigin(r.wine.origin)} • ${r.wine.type}</p>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <!-- Studio Polaroid integrato sotto il risultato -->
+                    ${renderPolaroidStudioBlock(false)}
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                        <button onclick="startQuiz()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white hover:bg-parchment-100 text-stone-800 font-bold border-2 border-stone-300 transition-colors">
+                            🔄 Rifai il Quiz
+                        </button>
+                        <button onclick="navigateTo('database')" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-burgundy-800 hover:bg-burgundy-700 text-white font-bold transition-colors">
+                            📚 Esplora l'Atlante (75 Vini)
+                        </button>
+                    </div>
+                </section>
+            `;
+        }
+
+        /* --- VISTA STANDALONE STUDIO POLAROID (ABBINAMENTO MANUALE) --- */
+        function renderPolaroidView() {
+            if (!state.matchedWine) {
+                state.matchedWine = WINES[0];
+                state.selectedVerdict = WINES[0].verdict;
+            }
+            return `
+                <section class="fade-in space-y-6">
+                    ${renderPolaroidStudioBlock(true)}
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+                        <button onclick="startQuiz()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white hover:bg-parchment-100 text-stone-800 font-bold border-2 border-stone-300 transition-colors">
+                            🚀 Oppure fai il Quiz
+                        </button>
+                        <button onclick="navigateTo('database')" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-burgundy-800 hover:bg-burgundy-700 text-white font-bold transition-colors">
+                            📚 Esplora l'Atlante (75 Vini)
+                        </button>
+                    </div>
+                </section>
+            `;
+        }
+
+        /* --- BLOCCO RIUTILIZZABILE: STUDIO POLAROID --- */
+        function renderPolaroidStudioBlock(showManualPicker) {
+            const w = state.matchedWine || WINES[0];
+            const activeVerdict = state.selectedVerdict || w.verdict;
+            const query = state.polaroidSearch.trim().toLowerCase();
+            const filteredManual = WINES.filter(item =>
+                item.name.toLowerCase().includes(query) ||
+                item.origin.toLowerCase().includes(query) ||
+                item.grape.toLowerCase().includes(query) ||
+                item.type.toLowerCase().includes(query)
+            );
+
+            return `
+                <div class="bg-white/95 rounded-3xl border border-stone-200 shadow-xl p-6 sm:p-8">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-burgundy-700">📸 Studio Polaroid</span>
+                            <h3 class="font-serif text-2xl sm:text-3xl font-extrabold text-stone-900">Crea e Condividi la tua Card</h3>
+                        </div>
+                        ${showManualPicker ? `
+                            <button onclick="pickRandomWineForPolaroid()" class="px-4 py-2.5 rounded-2xl bg-champagne-200 hover:bg-champagne-400 text-burgundy-800 font-bold text-sm shadow-sm transition-all flex items-center gap-2">
+                                <span>🎲</span>
+                                <span>Sorprendimi</span>
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <!-- Colonna Controlli -->
+                        <div class="lg:col-span-6 space-y-5">
+                            ${showManualPicker ? `
+                                <!-- 1. Selettore manuale vino -->
+                                <div class="bg-parchment-50 p-4 rounded-2xl border border-stone-200">
+                                    <label class="block text-sm font-bold text-stone-800 mb-2">
+                                        1. Scegli il vino (${WINES.length} disponibili)
+                                    </label>
+                                    <input type="text" id="polaroid-wine-search" value="${escapeHtml(state.polaroidSearch)}"
+                                        oninput="updatePolaroidSearch(this.value)"
+                                        placeholder="🔍 Cerca vino, vitigno o origine (es. Barolo, Champagne)..."
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy-600 mb-2.5">
+                                    <div class="max-h-44 overflow-y-auto custom-scroll space-y-1.5 pr-1">
+                                        ${filteredManual.map(item => {
+                                            const isSel = item.id === w.id;
+                                            return `
+                                                <button onclick="selectManualWine(${item.id})"
+                                                    class="w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 transition-colors
+                                                    ${isSel ? 'bg-burgundy-700 text-white shadow-sm' : 'bg-white hover:bg-parchment-200 text-stone-800 border border-stone-200/70'}">
+                                                    <span class="truncate font-bold">${item.name}</span>
+                                                    <span class="text-[11px] shrink-0 ${isSel ? 'text-champagne-200' : 'text-stone-400'}">${getOriginFlag(item.origin)} ${item.type}</span>
+                                                </button>
+                                            `;
+                                        }).join('') || '<p class="text-xs text-stone-400 text-center py-3">Nessun vino trovato.</p>'}
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            <!-- 2. Nome della persona -->
+                            <div>
+                                <label for="person-name-input" class="block text-sm font-bold text-stone-800 mb-1.5">
+                                    ${showManualPicker ? '2.' : '1.'} Nome della persona
+                                </label>
+                                <input id="person-name-input" type="text" maxlength="32"
+                                    value="${escapeHtml(state.personName)}"
+                                    oninput="updatePersonName(this.value)"
+                                    placeholder="Es. Marco, Giulia, Il Sommelier..."
+                                    class="w-full px-4 py-3 rounded-2xl bg-parchment-50 border border-stone-300 text-stone-900 font-semibold focus:outline-none focus:ring-2 focus:ring-burgundy-600">
+                            </div>
+
+                            <!-- 3. Carica Foto da dispositivo -->
+                            <div>
+                                <label class="block text-sm font-bold text-stone-800 mb-1.5">
+                                    ${showManualPicker ? '3.' : '2.'} Foto dal dispositivo (opzionale)
+                                </label>
+                                <div class="flex items-center gap-3 flex-wrap">
+                                    <label class="cursor-pointer px-4 py-3 rounded-2xl bg-parchment-200 hover:bg-champagne-200 text-burgundy-800 font-bold text-sm transition-colors inline-flex items-center gap-2 border border-stone-300">
+                                        <span>📷</span>
+                                        <span>${state.uploadedImage ? 'Cambia foto' : 'Carica foto'}</span>
+                                        <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                                    </label>
+                                    ${state.uploadedImage ? `
+                                        <button onclick="removePhoto()" class="px-3.5 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rosewine-600 font-bold text-xs border border-rose-200 transition-colors">
+                                            🗑️ Rimuovi
+                                        </button>
+                                    ` : '<span class="text-xs text-stone-500">Elaborata solo in locale sul tuo dispositivo.</span>'}
+                                </div>
+                            </div>
+
+                            <!-- 4. Frase ironica IT / EN -->
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <label class="text-sm font-bold text-stone-800">
+                                        ${showManualPicker ? '4.' : '3.'} Frase ironica sulla card
+                                    </label>
+                                    ${renderLangToggle()}
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${VERDICT_KEYS.map(vk => {
+                                        const isAct = activeVerdict === vk;
+                                        return `
+                                            <button onclick="setCardVerdict('${vk}')"
+                                                class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all border
+                                                ${isAct
+                                                    ? 'bg-burgundy-700 text-white border-burgundy-700 shadow-sm'
+                                                    : 'bg-parchment-50 text-stone-700 border-stone-200 hover:bg-parchment-200'}">
+                                                ${VERDICTS[vk].emoji} ${getVerdictLabel(vk)}
+                                            </button>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Azioni Download / Condivisione -->
+                            <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                                <button onclick="downloadCard()" class="flex-1 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-burgundy-800 to-burgundy-600 hover:from-burgundy-700 hover:to-burgundy-800 text-white font-bold shadow-md transition-all flex items-center justify-center gap-2">
+                                    <span>⬇️</span>
+                                    <span>Scarica PNG</span>
+                                </button>
+                                <button onclick="shareCard()" class="flex-1 px-5 py-3.5 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold shadow-md transition-all flex items-center justify-center gap-2">
+                                    <span>📤</span>
+                                    <span>Condividi</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Colonna Anteprima Canvas Polaroid (1080x1350 scalato) -->
+                        <div class="lg:col-span-6 flex flex-col items-center">
+                            <div class="w-full max-w-sm bg-parchment-200/70 p-2.5 rounded-3xl border border-stone-200 shadow-inner">
+                                <canvas id="share-canvas" width="1080" height="1350" class="w-full h-auto rounded-2xl shadow-md block bg-white"></canvas>
+                            </div>
+                            <p class="text-[11px] text-stone-400 mt-2 font-medium">Anteprima alta risoluzione (1080×1350 px)</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* --- VISTA DATABASE / ATLANTE (75 VINI) --- */
+        function renderDatabase() {
+            const q = state.dbSearch.trim().toLowerCase();
+            const filtered = WINES.filter(w => {
+                const matchText = !q ||
+                    w.name.toLowerCase().includes(q) ||
+                    w.origin.toLowerCase().includes(q) ||
+                    w.grape.toLowerCase().includes(q) ||
+                    w.type.toLowerCase().includes(q) ||
+                    w.personality.toLowerCase().includes(q);
+                const matchRegion = state.dbRegionFilter === 'all' || w.region === state.dbRegionFilter;
+                const matchType = state.dbTypeFilter === 'all' || w.type === state.dbTypeFilter;
+                const matchVerdict = state.dbVerdictFilter === 'all' || w.verdict === state.dbVerdictFilter;
+                return matchText && matchRegion && matchType && matchVerdict;
+            });
+
+            return `
+                <section class="fade-in space-y-6">
+                    <div class="bg-white/95 rounded-3xl border border-stone-200 shadow-md p-5 sm:p-6 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 class="font-serif text-2xl sm:text-3xl font-extrabold text-burgundy-800">Atlante Enologico</h2>
+                                <p class="text-sm text-stone-500">Esplora tutti i ${WINES.length} vini italiani, europei e dal mondo.</p>
+                            </div>
+                            <span class="self-start sm:self-auto px-3 py-1.5 rounded-full bg-champagne-200/80 text-burgundy-800 text-xs font-extrabold">
+                                ${filtered.length} risultati
+                            </span>
+                        </div>
+
+                        <!-- Ricerca + Filtri Area -->
+                        <div class="flex flex-col md:flex-row gap-3">
+                            <input type="text" id="db-search-input" value="${escapeHtml(state.dbSearch)}"
+                                oninput="updateDbSearch(this.value)"
+                                placeholder="🔍 Cerca per nome, paese, vitigno, tipologia o tratto caratteriale..."
+                                class="flex-1 px-4 py-3 rounded-2xl bg-parchment-50 border border-stone-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-burgundy-600">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${['all', 'Italia', 'Europa', 'Mondo'].map(reg => {
+                                    const label = reg === 'all' ? '🌍 Tutti' : reg === 'Italia' ? '🇮🇹 Italia' : reg === 'Europa' ? '🇪🇺 Europa' : '🌎 Mondo';
+                                    const active = state.dbRegionFilter === reg;
+                                    return `
+                                        <button onclick="updateDbRegion('${reg}')"
+                                            class="px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${active ? 'bg-burgundy-700 text-white shadow-sm' : 'bg-parchment-100 text-stone-700 hover:bg-parchment-200'}">
+                                            ${label}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Filtri Tipologia -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${WINE_TYPES.map(t => {
+                                const active = state.dbTypeFilter === t.key;
+                                return `
+                                    <button onclick="updateDbType('${t.key}')"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${active ? 'bg-vine-700 text-white shadow-sm' : 'bg-parchment-100 text-stone-700 hover:bg-parchment-200'}">
+                                        ${t.emoji} ${t.label}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <!-- Filtri Frase Ironica + Toggle Lingua -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-100">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button onclick="updateDbVerdict('all')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${state.dbVerdictFilter === 'all' ? 'bg-stone-900 text-white' : 'bg-parchment-200 text-stone-700 hover:bg-stone-300'}">
+                                    Tutti (${WINES.length})
+                                </button>
+                                ${VERDICT_KEYS.map(vk => {
+                                    const count = WINES.filter(w => w.verdict === vk).length;
+                                    const active = state.dbVerdictFilter === vk;
+                                    return `
+                                        <button onclick="updateDbVerdict('${vk}')"
+                                            class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${active ? `${VERDICTS[vk].bg} ${VERDICTS[vk].text} shadow-sm` : 'bg-parchment-100 text-stone-700 hover:bg-parchment-200'}">
+                                            ${VERDICTS[vk].emoji} ${getVerdictLabel(vk)} (${count})
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                            ${renderLangToggle()}
+                        </div>
+                    </div>
+
+                    <!-- Griglia Card Vini -->
+                    ${filtered.length === 0 ? `
+                        <div class="text-center py-14 bg-white/80 rounded-3xl border border-stone-200">
+                            <div class="text-4xl mb-2">🕵️‍♂️</div>
+                            <p class="font-serif font-bold text-lg text-stone-700">Nessun vino corrisponde ai filtri selezionati.</p>
+                            <button onclick="state.dbSearch=''; state.dbRegionFilter='all'; state.dbTypeFilter='all'; state.dbVerdictFilter='all'; render();" class="mt-3 px-4 py-2 rounded-xl bg-champagne-200 text-burgundy-800 text-xs font-bold">
+                                Reimposta filtri
+                            </button>
+                        </div>
+                    ` : `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            ${filtered.map(w => `
+                                <article onclick="openWineModal(${w.id})"
+                                    class="cursor-pointer bg-white/95 hover:bg-parchment-50 rounded-3xl border border-stone-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between">
+                                    <div>
+                                        <div class="flex items-start justify-between gap-2 mb-3">
+                                            ${renderVerdictBadge(w.verdict)}
+                                            <span class="text-[11px] font-bold text-stone-500 bg-parchment-100 px-2 py-0.5 rounded-full">${w.type}</span>
+                                        </div>
+                                        <div class="bg-parchment-100/80 rounded-2xl p-3 flex items-center justify-center mb-3 border border-stone-200/60">
+                                            ${renderWineSVG(w, "w-24 h-24")}
+                                        </div>
+                                        <h3 class="font-serif font-bold text-lg text-stone-900 leading-snug">${w.name}</h3>
+                                        <p class="text-xs font-semibold text-stone-500 mb-2">${formatOrigin(w.origin)} • ${w.grape}</p>
+                                        <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed">${w.personality}</p>
+                                    </div>
+                                    <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-burgundy-700">
+                                        <span>Apri scheda completa →</span>
+                                    </div>
+                                </article>
+                            `).join('')}
+                        </div>
+                    `}
+                </section>
+            `;
+        }
+
+        /* ============================================================================
+           9. MODALE SCHEDA VINO
+           ============================================================================ */
+        function openWineModal(wineId) {
+            const w = WINES.find(item => item.id === wineId);
+            if (!w) return;
+            const modal = document.getElementById('wine-modal');
+            const content = document.getElementById('wine-modal-content');
+            if (!modal || !content) return;
+
+            content.innerHTML = `
+                <button onclick="closeWineModal()" aria-label="Chiudi"
+                    class="absolute top-4 right-4 w-9 h-9 rounded-full bg-parchment-200 hover:bg-stone-300 text-stone-700 font-bold flex items-center justify-center transition-colors">
+                    ✕
+                </button>
+
+                <div class="flex flex-wrap items-center gap-2 mb-4 pr-10">
+                    ${renderVerdictBadge(w.verdict)}
+                    <span class="text-xs font-bold text-stone-600 bg-parchment-100 px-3 py-1 rounded-full border border-stone-200">${formatOrigin(w.origin)}</span>
+                    <span class="text-xs font-bold text-burgundy-700 bg-white px-3 py-1 rounded-full border border-stone-200">${w.type}</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center gap-5 mb-5">
+                    <div class="bg-parchment-100 rounded-3xl p-4 border border-stone-200 shrink-0">
+                        ${renderWineSVG(w, "w-32 h-28")}
+                    </div>
+                    <div>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-extrabold text-burgundy-800">${w.name}</h3>
+                        <p class="text-sm font-semibold text-stone-500 mt-1">Vitigno: ${w.grape} • Affinamento: ${w.aging}</p>
+                    </div>
+                </div>
+
+                <div class="bg-parchment-100 border border-stone-200 rounded-2xl p-4 mb-4">
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-burgundy-700 mb-1">Profilo Caratteriale</p>
+                    <p class="text-sm text-stone-800 font-medium leading-relaxed">${w.personality}</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm mb-6">
+                    <div class="bg-white p-3.5 rounded-2xl border border-stone-200/70">
+                        <span class="font-bold text-stone-900 block mb-0.5">👃 Bouquet</span>
+                        <span class="text-stone-600">${w.aroma}</span>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-2xl border border-stone-200/70">
+                        <span class="font-bold text-stone-900 block mb-0.5">🍷 Struttura</span>
+                        <span class="text-stone-600">${w.palate}</span>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-2xl border border-stone-200/70">
+                        <span class="font-bold text-stone-900 block mb-0.5">👅 Gusto &amp; Finale</span>
+                        <span class="text-stone-600">${w.taste}</span>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-2xl border border-stone-200/70">
+                        <span class="font-bold text-stone-900 block mb-0.5">🧀 Abbinamento</span>
+                        <span class="text-stone-600">${w.pairing}</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="openPolaroidStudio(${w.id})"
+                        class="flex-1 px-5 py-3.5 rounded-2xl bg-champagne-200 hover:bg-champagne-400 text-burgundy-800 font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                        <span>📸</span>
+                        <span>Crea Polaroid con questo vino</span>
+                    </button>
+                    <button onclick="closeWineModal()"
+                        class="px-5 py-3.5 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold text-sm transition-colors">
+                        Chiudi
+                    </button>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWineModal() {
+            const modal = document.getElementById('wine-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* ============================================================================
+           10. HANDLER INTERATTIVI (FILTRI, STUDIO POLAROID, FOTO)
+           ============================================================================ */
+        function updateDbSearch(val) {
+            state.dbSearch = val;
+            render(true, 'db-search-input');
+        }
+
+        function updateDbRegion(val) {
+            state.dbRegionFilter = val;
+            render();
+        }
+
+        function updateDbType(val) {
+            state.dbTypeFilter = val;
+            render();
+        }
+
+        function updateDbVerdict(val) {
+            state.dbVerdictFilter = val;
+            render();
+        }
+
+        function updatePolaroidSearch(val) {
+            state.polaroidSearch = val;
+            render(true, 'polaroid-wine-search');
+        }
+
+        function selectManualWine(wineId) {
+            const found = WINES.find(w => w.id === wineId);
+            if (!found) return;
+            state.matchedWine = found;
+            state.selectedVerdict = found.verdict;
+            render();
+        }
+
+        function pickRandomWineForPolaroid() {
+            const random = WINES[Math.floor(Math.random() * WINES.length)];
+            state.matchedWine = random;
+            state.selectedVerdict = random.verdict;
+            showToast(`🎲 Abbinato a: ${random.name}!`);
+            render();
+        }
+
+        function updatePersonName(val) {
+            state.personName = val;
+            drawShareCard();
+        }
+
+        function setCardVerdict(verdictKey) {
+            state.selectedVerdict = verdictKey;
+            render();
+        }
+
+        function handlePhotoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    state.uploadedImage = img;
+                    render();
+                    showToast('📷 Foto caricata sulla Polaroid!');
+                };
+                img.onerror = function () {
+                    showToast('Impossibile leggere questa immagine.', 'error');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removePhoto() {
+            state.uploadedImage = null;
+            render();
+        }
+
+        /* ============================================================================
+           11. RENDERING CANVAS POLAROID (1080×1350 PNG) + DOWNLOAD & SHARE
+           ============================================================================ */
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+            const words = String(text || '').split(/\s+/);
+            const lines = [];
+            let currentLine = '';
+
+            for (let i = 0; i < words.length; i++) {
+                const testLine = currentLine ? currentLine + ' ' + words[i] : words[i];
+                if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                } else {
+                    currentLine = testLine;
+                }
+            }
+            if (currentLine) lines.push(currentLine);
+
+            const finalLines = lines.slice(0, maxLines);
+            if (lines.length > maxLines && finalLines.length > 0) {
+                let last = finalLines[finalLines.length - 1];
+                while (ctx.measureText(last + '…').width > maxWidth && last.length > 0) {
+                    last = last.slice(0, -1);
+                }
+                finalLines[finalLines.length - 1] = last.trim() + '…';
+            }
+
+            finalLines.forEach((line, idx) => {
+                ctx.fillText(line, x, y + idx * lineHeight);
+            });
+            return finalLines.length;
+        }
+
+        function drawShareCard() {
+            const canvas = document.getElementById('share-canvas');
+            if (!canvas || !state.matchedWine) return;
+            const ctx = canvas.getContext('2d');
+            const w = state.matchedWine;
+            const activeVerdict = state.selectedVerdict || w.verdict;
+            const vCfg = VERDICTS[activeVerdict] || VERDICTS["tastes like"];
+
+            const W = 1080;
+            const H = 1350;
+
+            // 1. Sfondo pergamena enologica raffinata
+            const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, '#FCF9F4');
+            bgGrad.addColorStop(1, '#EFE5D8');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Cornice decorativa sottile
+            ctx.strokeStyle = '#DFD0BC';
+            ctx.lineWidth = 6;
+            roundRect(ctx, 28, 28, W - 56, H - 56, 40);
+            ctx.stroke();
+
+            // 2. Intestazione brand
+            ctx.fillStyle = '#6B1226';
+            ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🍷  VINUM MATCH  •  CHE VINO SEI?', W / 2, 86);
+
+            // 3. Riquadro Foto (centrato 880x550)
+            const photoX = 100;
+            const photoY = 116;
+            const photoW = 880;
+            const photoH = 550;
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(41, 37, 36, 0.14)';
+            ctx.shadowBlur = 24;
+            ctx.shadowOffsetY = 10;
+            ctx.fillStyle = '#FFFFFF';
+            roundRect(ctx, photoX - 16, photoY - 16, photoW + 32, photoH + 32, 34);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            roundRect(ctx, photoX, photoY, photoW, photoH, 24);
+            ctx.clip();
+
+            if (state.uploadedImage) {
+                const img = state.uploadedImage;
+                const imgRatio = img.width / img.height;
+                const boxRatio = photoW / photoH;
+                let drawW, drawH, offsetX, offsetY;
+                if (imgRatio > boxRatio) {
+                    drawH = photoH;
+                    drawW = img.width * (photoH / img.height);
+                    offsetX = photoX - (drawW - photoW) / 2;
+                    offsetY = photoY;
+                } else {
+                    drawW = photoW;
+                    drawH = img.height * (photoW / img.width);
+                    offsetX = photoX;
+                    offsetY = photoY - (drawH - photoH) / 2;
+                }
+                ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+            } else {
+                // Placeholder enologico elegante
+                const phGrad = ctx.createLinearGradient(photoX, photoY, photoX + photoW, photoY + photoH);
+                phGrad.addColorStop(0, '#F7F1E8');
+                phGrad.addColorStop(1, '#E8D8C3');
+                ctx.fillStyle = phGrad;
+                ctx.fillRect(photoX, photoY, photoW, photoH);
+
+                ctx.fillStyle = '#6B1226';
+                ctx.font = '130px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('🍷', W / 2, photoY + 280);
+
+                ctx.fillStyle = '#4C0D1B';
+                ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('Carica una foto per personalizzare la Polaroid', W / 2, photoY + 365);
+            }
+            ctx.restore();
+
+            // 4. Nome Persona
+            const displayName = state.personName.trim() || 'Il Tuo Nome';
+            ctx.fillStyle = '#292524';
+            ctx.font = '800 56px "Fraunces", Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(displayName, W / 2, 746, W - 120);
+
+            // 5. Pillola Frase Ironica (IT / EN)
+            const verdictText = getVerdictLabel(activeVerdict);
+            const pillW = Math.max(400, Math.min(760, verdictText.length * 25 + 170));
+            const pillH = 66;
+            const pillX = (W - pillW) / 2;
+            const pillY = 772;
+
+            ctx.fillStyle = vCfg.hexBg;
+            roundRect(ctx, pillX, pillY, pillW, pillH, 33);
+            ctx.fill();
+
+            ctx.fillStyle = vCfg.hexText;
+            ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${vCfg.emoji}  ${verdictText}`, W / 2, pillY + 44, pillW - 44);
+
+            // 6. Nome Vino
+            ctx.fillStyle = '#4C0D1B';
+            ctx.font = '800 58px "Fraunces", Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(w.name, W / 2, 910, W - 120);
+
+            // 7. Origine, Vitigno & Tipologia
+            ctx.fillStyle = '#78716C';
+            ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(`${formatOrigin(w.origin)}  •  ${w.grape}  •  ${w.type}`, W / 2, 954, W - 120);
+
+            // 8. Box Sunto Caratteristiche
+            const boxX = 84;
+            const boxY = 984;
+            const boxW = W - 168;
+            const boxH = 264;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+            ctx.strokeStyle = '#DFD0BC';
+            ctx.lineWidth = 3;
+            roundRect(ctx, boxX, boxY, boxW, boxH, 28);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = '#6B1226';
+            ctx.font = '800 20px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('PROFILO CARATTERIALE & ORGANOLETTICO', W / 2, boxY + 38);
+
+            ctx.fillStyle = '#292524';
+            ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+            wrapCanvasText(ctx, `“${w.personality}”`, W / 2, boxY + 76, boxW - 64, 32, 3);
+
+            ctx.strokeStyle = '#EFE5D8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(boxX + 48, boxY + 180);
+            ctx.lineTo(boxX + boxW - 48, boxY + 180);
+            ctx.stroke();
+
+            ctx.fillStyle = '#57534E';
+            ctx.font = '600 21px "Plus Jakarta Sans", sans-serif';
+            wrapCanvasText(ctx, `👅 Gusto: ${w.taste}  •  👃 Bouquet: ${w.aroma}`, W / 2, boxY + 214, boxW - 64, 28, 2);
+
+            // 9. Crediti discreti in fondo
+            ctx.fillStyle = '#A8A29E';
+            ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('Un\'idea di Nicola Cavani e Diletta Tavoni', W / 2, 1296);
+
+            // Badge circolare con SVG del calice in basso a destra della foto
+            try {
+                const svgMarkup = renderWineSVG(w, "");
+                const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(svgBlob);
+                const badgeImg = new Image();
+                badgeImg.onload = function () {
+                    const bx = photoX + photoW - 92;
+                    const by = photoY + photoH - 92;
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(41,37,36,0.22)';
+                    ctx.shadowBlur = 16;
+                    ctx.fillStyle = '#FCF9F4';
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 76, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#D4AF37';
+                    ctx.lineWidth = 5;
+                    ctx.stroke();
+                    ctx.restore();
+
+                    ctx.drawImage(badgeImg, bx - 56, by - 46, 112, 90);
+                    URL.revokeObjectURL(url);
+                };
+                badgeImg.src = url;
+            } catch (err) {
+                console.warn('Badge SVG non renderizzato su canvas:', err);
+            }
+        }
+
+        function downloadCard() {
+            try {
+                const canvas = document.getElementById('share-canvas');
+                if (!canvas || !state.matchedWine) return;
+                const link = document.createElement('a');
+                const safeName = (state.personName.trim() || 'vinum-match').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                link.download = `${safeName}-${state.matchedWine.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('⬇️ Card PNG scaricata!');
+            } catch (err) {
+                console.error(err);
+                showToast('Errore durante il download della card.', 'error');
+            }
+        }
+
+        async function shareCard() {
+            const canvas = document.getElementById('share-canvas');
+            if (!canvas || !state.matchedWine) return;
+            const name = state.personName.trim() || 'Io';
+            const verdict = getVerdictLabel(state.selectedVerdict || state.matchedWine.verdict);
+            const text = `${name} ${verdict} ${state.matchedWine.name}! 🍷 Scopri che vino sei su Vinum Match!`;
+
+            try {
+                if (navigator.share) {
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                    const file = blob ? new File([blob], 'vinum-match.png', { type: 'image/png' }) : null;
+                    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ title: 'Vinum Match', text, files: [file] });
+                        return;
+                    }
+                    await navigator.share({ title: 'Vinum Match', text });
+                    return;
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+
+            // Fallback: copia il testo negli appunti con execCommand
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('📋 Testo copiato! Scarica la PNG per allegare l\'immagine.');
+            } catch (err) {
+                showToast('Usa il pulsante Scarica PNG per condividere la tua card!');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /* ============================================================================
+           12. RENDER PRINCIPALE E AVVIO
+           ============================================================================ */
+        function render(preserveFocus = false, focusId = null) {
+            const root = document.getElementById('app-root');
+            if (!root) return;
+
+            let selectionStart = null;
+            if (preserveFocus && focusId) {
+                const activeEl = document.getElementById(focusId);
+                if (activeEl) selectionStart = activeEl.selectionStart;
+            }
+
+            if (state.view === 'home') {
+                root.innerHTML = renderHome();
+            } else if (state.view === 'quiz') {
+                root.innerHTML = renderQuiz();
+            } else if (state.view === 'result') {
+                root.innerHTML = renderResult();
+                requestAnimationFrame(() => drawShareCard());
+            } else if (state.view === 'polaroid') {
+                root.innerHTML = renderPolaroidView();
+                requestAnimationFrame(() => drawShareCard());
+            } else if (state.view === 'database') {
+                root.innerHTML = renderDatabase();
+            }
+
+            updateNavbarHighlight();
+
+            if (preserveFocus && focusId) {
+                const el = document.getElementById(focusId);
+                if (el) {
+                    el.focus();
+                    if (selectionStart !== null) {
+                        el.setSelectionRange(selectionStart, selectionStart);
+                    }
+                }
+            }
+        }
+
+        window.onload = function () {
+            render();
+        };
+    </script>
+</body>
+</html>
