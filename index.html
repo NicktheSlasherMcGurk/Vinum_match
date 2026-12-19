@@ -1413,7 +1413,7 @@
                                     ${state.dbInfamousOnly
                                         ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
                                         : 'bg-orange-50 text-orange-800 border-orange-300 hover:bg-orange-100'}">
-                                    🧱 Famigerati &amp; Brick
+                                    🧱 Famigerati &amp; Brick (25)
                                 </button>
                             </div>
                         </div>
@@ -2199,5 +2199,705 @@
             render();
         };
     </script>
+
+<!-- STADIO-MATCH-SHARE-SYSTEM -->
+<style>
+  @keyframes smSheetIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .sm-animate-sheet-in { animation: smSheetIn 0.22s ease-out; }
+</style>
+
+<div id="share-modal"
+     style="display:none; position:fixed; inset:0; z-index:9999; align-items:flex-end; justify-content:center; background:rgba(15,23,42,0.72); backdrop-filter:blur(4px); padding:0; overflow:hidden;"
+     onclick="closeShareModalOnBackdrop(event)">
+  <div id="share-modal-sheet" class="sm-animate-sheet-in"
+       style="background:#faf8f5; color:#1c1917; width:100%; max-width:512px; max-height:92dvh; border-radius:24px 24px 0 0; box-shadow:0 25px 50px -12px rgba(0,0,0,0.35); border:1px solid #e7e5e4; display:flex; flex-direction:column; overflow:hidden;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid #e7e5e4; background:#f5f2ec; flex-shrink:0;">
+      <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+        <span style="font-size:16px; flex-shrink:0;">📤</span>
+        <span id="share-modal-title" style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#1c1917; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Condividi</span>
+      </div>
+      <button type="button" onclick="closeShareModal()" aria-label="Chiudi"
+              style="width:36px; height:36px; border-radius:9999px; background:#e7e5e4; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; font-weight:700; color:#1c1917; flex-shrink:0;">✕</button>
+    </div>
+    <div id="share-modal-content" style="overflow-y:auto; overflow-x:hidden; padding:16px 18px 22px; display:flex; flex-direction:column; gap:14px; box-sizing:border-box;"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const FALLBACK_APP_URL = 'https://vinum-match.app';
+
+  const shareState = {
+    title: 'Vinum Match',
+    text: '',
+    url: '',
+    filename: 'scheda.png',
+    dataUrl: null,
+    blob: null,
+    file: null,
+    building: false
+  };
+
+  function isEnLang() {
+    try {
+      return typeof state !== 'undefined' && (state.lang === 'en' || state.verdictLang === 'en');
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function smText(key) {
+    const en = isEnLang();
+    const dict = {
+      nativeBtn: en ? '📱 Send Image via Apps' : '📱 Invia Immagine su App',
+      nativeSub: en ? 'Opens your phone share sheet with the PNG attached (WhatsApp, Telegram, Instagram, AirDrop)...' : 'Apre il menu del telefono con il PNG già allegato (WhatsApp, Telegram, Instagram, AirDrop)...',
+      preparing: en ? '⏳ Rendering PNG image...' : '⏳ Preparo immagine PNG...',
+      holdTip: en ? 'Mobile tip: you can also press & hold the image above to save or share it.' : 'Suggerimento mobile: puoi anche tenere premuta l’immagine qui sopra per salvarla o inviarla.',
+      directLbl: en ? 'Send image directly on' : 'Invia direttamente l’immagine su',
+      textOnlyLbl: en ? 'Or send text only on:' : 'Oppure invia solo testo su:',
+      copyImgBtn: en ? 'Copy PNG' : 'Copia PNG',
+      copyBtn: en ? 'Copy text' : 'Copia testo',
+      dlBtn: en ? 'Save PNG' : 'Salva PNG',
+      copied: en ? 'Text copied to clipboard! 📋' : 'Testo copiato negli appunti! 📋',
+      imgCopied: en ? 'PNG image copied! Press Paste (Ctrl+V / Cmd+V) in chat to send it 🖼️' : 'Immagine PNG copiata! Premi Incolla (Ctrl+V / Cmd+V) in chat per inviarla subito 🖼️',
+      clipboardOpen: en ? 'Image copied! Opening app: press Paste (Ctrl+V / Cmd+V) in chat 📸' : 'Immagine copiata! Si apre l’app: premi Incolla (Ctrl+V / Cmd+V) in chat 📸',
+      iframeNote: en ? 'Note: this browser or preview frame cannot attach local PNG files via URL schemes. Clicking WhatsApp/Telegram copies the PNG to your clipboard so you can Paste (Ctrl+V) it right away.' : 'Nota: questo browser non consente l’invio diretto di file PNG via link URL. Cliccando WhatsApp o Telegram il PNG viene copiato negli appunti pronto da incollare (Ctrl+V) in chat.',
+      fallbackDl: en ? 'Direct file sharing blocked by this browser: PNG saved! Attach it on WhatsApp or Telegram 📸' : 'Invio diretto bloccato da questo browser: PNG salvato! Allegalo su WhatsApp o Telegram 📸',
+      saved: en ? 'PNG image saved! 📸' : 'Immagine PNG salvata! 📸',
+      building: en ? 'Rendering HD share card...' : 'Preparo la scheda in alta definizione...'
+    };
+    return dict[key] || '';
+  }
+
+  function notify(msg) {
+    if (typeof showToast === 'function') showToast(msg);
+    else alert(msg);
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
+    const bin = atob(parts[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  function prepareShareAssetSync(dataUrl) {
+    try {
+      shareState.dataUrl = dataUrl;
+      shareState.blob = dataUrlToBlob(dataUrl);
+      shareState.file = new File([shareState.blob], shareState.filename, { type: 'image/png', lastModified: Date.now() });
+    } catch (e) {
+      shareState.blob = null;
+      shareState.file = null;
+    }
+  }
+
+  function canNativeShareFile(file) {
+    if (!file || typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false;
+    try {
+      if (typeof navigator.canShare === 'function') return navigator.canShare({ files: [file] });
+    } catch (e) {
+      return false;
+    }
+    return false;
+  }
+
+  async function copyBlobToClipboard(blob) {
+    if (!blob || typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem === 'undefined') {
+      return false;
+    }
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getShareablePageUrl() {
+    try {
+      if (window.location && /^https?:/.test(window.location.protocol)) {
+        return window.location.origin + window.location.pathname;
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  function openShareModalUI(titleText) {
+    const titleEl = document.getElementById('share-modal-title');
+    if (titleEl) titleEl.textContent = titleText || 'Condividi';
+    const m = document.getElementById('share-modal');
+    if (!m) return;
+    m.style.display = 'flex';
+    m.style.alignItems = window.innerWidth >= 768 ? 'center' : 'flex-end';
+    const sheet = document.getElementById('share-modal-sheet');
+    if (sheet) sheet.style.borderRadius = window.innerWidth >= 768 ? '24px' : '24px 24px 0 0';
+    document.body.style.overflow = 'hidden';
+  }
+
+  window.closeShareModal = function() {
+    const m = document.getElementById('share-modal');
+    if (m) m.style.display = 'none';
+    document.body.style.overflow = '';
+  };
+
+  window.closeShareModalOnBackdrop = function(e) {
+    if (e.target && e.target.id === 'share-modal') window.closeShareModal();
+  };
+
+  function renderShareModalBody() {
+    const el = document.getElementById('share-modal-content');
+    if (!el) return;
+    const isBusy = shareState.building || !shareState.dataUrl;
+    const supportsNativeFile = !isBusy && canNativeShareFile(shareState.file);
+    el.innerHTML = `
+      <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+        ${shareState.dataUrl
+          ? `<img src="${shareState.dataUrl}" alt="${shareState.title}" style="max-height:220px; max-width:100%; width:auto; border-radius:16px; box-shadow:0 10px 25px rgba(0,0,0,0.12); border:1px solid #e7e5e4; object-fit:contain;"/>
+             <p style="font-size:11px; color:rgba(28,25,23,0.6); text-align:center; line-height:1.35; margin:0; padding:0 8px;">${smText('holdTip')}</p>`
+          : `<div style="height:176px; width:100%; border-radius:16px; background:#f5f2ec; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:rgba(28,25,23,0.6);">${smText('building')}</div>`
+        }
+      </div>
+
+      <button type="button" onclick="triggerNativeShare()" ${isBusy ? 'disabled' : ''}
+        style="width:100%; padding:14px 16px; border-radius:16px; background:#1c1917; color:#faf8f5; border:none; cursor:pointer; text-align:left; box-shadow:0 8px 20px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:space-between; gap:12px; opacity:${isBusy ? '0.6' : '1'};">
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:15px;">${isBusy ? smText('preparing') : smText('nativeBtn')}</div>
+          <div style="font-size:11px; color:rgba(250,248,245,0.75); margin-top:2px; line-height:1.35;">${smText('nativeSub')}</div>
+        </div>
+        <span style="font-size:20px; flex-shrink:0;">↗</span>
+      </button>
+
+      <div style="display:flex; flex-direction:column; gap:10px; padding-top:2px;">
+        <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:rgba(28,25,23,0.55); text-align:center;">${smText('directLbl')}</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <button type="button" onclick="triggerNativeShare('whatsapp')" ${isBusy ? 'disabled' : ''}
+            style="display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:16px; background:#25D366; color:#fff; border:none; cursor:pointer; font-weight:800; font-size:13px; opacity:${isBusy ? '0.6' : '1'};">
+            <svg viewBox="0 0 24 24" style="width:20px; height:20px; fill:currentColor; flex-shrink:0;"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.8-1.52A9.96 9.96 0 0 0 12.03 22C17.55 22 22 17.52 22 12S17.55 2 12.03 2zm5.77 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.59.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.05 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.64-.07.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.96.3.15.5.22.57.34.07.13.07.72-.17 1.4z"/></svg>
+            <span>WhatsApp</span>
+          </button>
+          <button type="button" onclick="triggerNativeShare('telegram')" ${isBusy ? 'disabled' : ''}
+            style="display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:16px; background:#229ED9; color:#fff; border:none; cursor:pointer; font-weight:800; font-size:13px; opacity:${isBusy ? '0.6' : '1'};">
+            <svg viewBox="0 0 24 24" style="width:20px; height:20px; fill:currentColor; flex-shrink:0;"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+            <span>Telegram</span>
+          </button>
+        </div>
+
+        ${!isBusy && !supportsNativeFile
+          ? `<p style="font-size:11px; color:rgba(28,25,23,0.68); background:#f5f2ec; border:1px solid #e7e5e4; border-radius:12px; padding:8px 12px; text-align:center; line-height:1.35; margin:0;">${smText('iframeNote')}</p>`
+          : ''
+        }
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+          <button type="button" onclick="copyShareImage()" ${isBusy ? 'disabled' : ''}
+            style="display:flex; align-items:center; justify-content:center; gap:4px; padding:10px 8px; border-radius:12px; background:#f5f2ec; color:#1c1917; border:1px solid #e7e5e4; cursor:pointer; font-weight:700; font-size:11px;">
+            <span>🖼️</span><span>${smText('copyImgBtn')}</span>
+          </button>
+          <button type="button" onclick="copyShareText()"
+            style="display:flex; align-items:center; justify-content:center; gap:4px; padding:10px 8px; border-radius:12px; background:#f5f2ec; color:#1c1917; border:1px solid #e7e5e4; cursor:pointer; font-weight:700; font-size:11px;">
+            <span>📋</span><span>${smText('copyBtn')}</span>
+          </button>
+          <button type="button" onclick="downloadShareImage()" ${isBusy ? 'disabled' : ''}
+            style="display:flex; align-items:center; justify-content:center; gap:4px; padding:10px 8px; border-radius:12px; background:#fef08a; color:#1c1917; border:1px solid #eab308; cursor:pointer; font-weight:700; font-size:11px;">
+            <span>⬇️</span><span>${smText('dlBtn')}</span>
+          </button>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:center; gap:8px; padding-top:4px; font-size:11px; font-weight:600; color:rgba(28,25,23,0.55);">
+          <span>${smText('textOnlyLbl')}</span>
+          <button type="button" onclick="shareViaWhatsAppText()" style="background:none; border:none; padding:0; cursor:pointer; color:#128C7E; font-weight:700; font-size:11px;">WhatsApp</button>
+          <span>•</span>
+          <button type="button" onclick="shareViaTelegramText()" style="background:none; border:none; padding:0; cursor:pointer; color:#1B8CC2; font-weight:700; font-size:11px;">Telegram</button>
+        </div>
+      </div>
+    `;
+  }
+
+  async function handleNonNativeImageShare(preferredApp = null) {
+    const copied = await copyBlobToClipboard(shareState.blob);
+    if (copied) {
+      if (preferredApp === 'whatsapp') {
+        notify(smText('clipboardOpen'));
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareState.text)}`, '_blank', 'noopener,noreferrer');
+      } else if (preferredApp === 'telegram') {
+        notify(smText('clipboardOpen'));
+        window.open('https://web.telegram.org/', '_blank', 'noopener,noreferrer');
+      } else {
+        notify(smText('imgCopied'));
+      }
+      return;
+    }
+    window.downloadShareImage(true);
+  }
+
+  window.triggerNativeShare = function(preferredApp = null) {
+    const file = shareState.file;
+    if (!file) {
+      notify(smText('building'));
+      return;
+    }
+    if (canNativeShareFile(file)) {
+      try {
+        navigator.share({ files: [file] }).catch(err => {
+          if (err && err.name === 'AbortError') return;
+          handleNonNativeImageShare(preferredApp);
+        });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    handleNonNativeImageShare(preferredApp);
+  };
+
+  window.copyShareImage = async function() {
+    if (!shareState.blob) {
+      notify(smText('building'));
+      return;
+    }
+    const ok = await copyBlobToClipboard(shareState.blob);
+    if (ok) notify(smText('imgCopied'));
+    else window.downloadShareImage(true);
+  };
+
+  window.shareViaWhatsAppText = function() {
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareState.text)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  window.shareViaTelegramText = function() {
+    const u = shareState.url || FALLBACK_APP_URL;
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(shareState.text)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  window.copyShareText = function() {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = shareState.text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      notify(smText('copied'));
+    } catch (e) {
+      notify(smText('copied'));
+    }
+  };
+
+  window.downloadShareImage = function(isFallback = false) {
+    if (!shareState.dataUrl) return;
+    const a = document.createElement('a');
+    a.download = shareState.filename;
+    a.href = shareState.dataUrl;
+    a.click();
+    notify(isFallback ? smText('fallbackDl') : smText('saved'));
+  };
+
+  window.openUniversalShareModal = function({ modalTitle, title, filename, text, canvas }) {
+    if (!canvas) return;
+    shareState.title = title || 'Vinum Match';
+    shareState.filename = filename || 'scheda.png';
+    shareState.url = getShareablePageUrl();
+    shareState.text = text || '';
+    shareState.building = false;
+    prepareShareAssetSync(canvas.toDataURL('image/png'));
+    openShareModalUI(modalTitle || 'Condividi');
+    renderShareModalBody();
+  };
+
+
+      window.shareCard = async function() {
+        if (typeof drawShareCard === 'function') {
+          try { await drawShareCard(); } catch (e) {}
+        }
+        const canvas = document.getElementById('share-canvas');
+        if (!canvas || typeof state === 'undefined' || !state.matchedWine) return;
+        const w = state.matchedWine;
+        const name = (state.personName || '').trim() || 'Io';
+        const verdict = typeof getVerdictLabel === 'function' ? getVerdictLabel(state.selectedVerdict || w.verdict) : 'è come';
+        openUniversalShareModal({
+          modalTitle: 'Condividi Scheda Vinum Match',
+          title: `Vinum Match — ${w.name}`,
+          filename: `vinum-match-${w.id || 'scheda'}.png`,
+          text: `${name} ${verdict} ${w.name}! 🍷 Scopri che vino sei su Vinum Match!`,
+          canvas
+        });
+      };
+
+})();
+</script>
+
+
+<!-- STADIO-MATCH-PROFILE-SHARE -->
+<script>
+(function() {
+  const APP_CFG = {
+    appName: 'VINUM MATCH',
+    emoji: '🍷',
+    accent: '#881337',
+    bg: '#FDFBF7',
+    ink: '#1C1917',
+    modalFn: 'openWineModal'
+  };
+
+  function extractProfileData(id) {
+
+          const item = (typeof WINES !== 'undefined') ? WINES.find(x => String(x.id) === String(id)) : null;
+          if (!item) return null;
+          return {
+            id: item.id,
+            name: item.name,
+            subtitle: `${item.origin} • ${item.grape} • ${item.abv}`,
+            badge: `${item.type || 'VINO'} • ${item.region || ''}`.trim(),
+            bio: item.personality || item.taste || '',
+            details: [
+              { label: 'AROMA', value: item.aroma || '' },
+              { label: 'PALATO', value: item.palate || '' },
+              { label: 'ABBINAMENTO', value: item.pairing || '' }
+            ],
+            shareText: `${item.name} (${item.origin}) 🍷 — "${item.personality || item.taste}" Scopri che vino sei su Vinum Match!`,
+            filename: `vinum-match-scheda-${item.id}.png`
+          };
+
+  }
+
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    if (!text) return y;
+    const words = String(text).split(/\s+/);
+    let line = '';
+    let lines = 0;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines++;
+        if (maxLines && lines >= maxLines) {
+          ctx.fillText(line.slice(0, Math.max(0, line.length - 1)) + '…', x, y);
+          return y + lineHeight;
+        }
+        ctx.fillText(line, x, y);
+        line = words[i];
+        y += lineHeight;
+      } else {
+        line = test;
+      }
+    }
+    if (line) {
+      ctx.fillText(line, x, y);
+      y += lineHeight;
+    }
+    return y;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function findModalTarget() {
+    const candidates = [
+      document.querySelector('#cheese-modal-content'),
+      document.querySelector('#legend-modal-content'),
+      document.querySelector('#char-modal-content'),
+      document.querySelector('#character-modal-content'),
+      document.querySelector('#scientist-modal-content'),
+      document.querySelector('#wine-modal-content'),
+      document.querySelector('#modal-body'),
+      document.querySelector('#detail-modal-body'),
+      document.querySelector('#detail-modal-content')
+    ].filter(Boolean);
+    if (candidates.length) return candidates[0];
+    const modals = Array.from(document.querySelectorAll('[id*="modal"]')).filter(el => {
+      if (el.id === 'share-modal' || el.id.startsWith('share-modal')) return false;
+      const st = window.getComputedStyle(el);
+      return st.display !== 'none' && st.visibility !== 'hidden' && el.offsetHeight > 120;
+    });
+    if (modals.length) {
+      return modals[modals.length - 1].querySelector('[id*="content"], [id*="body"]') || modals[modals.length - 1];
+    }
+    return null;
+  }
+
+  function extractPortraitImageFromModal() {
+    return new Promise(resolve => {
+      try {
+        const target = findModalTarget();
+        if (!target) return resolve(null);
+
+        // Cerca prima un eventuale <img> già caricato, altrimenti il primo <svg> illustrativo del personaggio
+        const svgs = Array.from(target.querySelectorAll('svg')).filter(s => {
+          const rect = s.getBoundingClientRect();
+          return (rect.width >= 48 && rect.height >= 48) || s.hasAttribute('viewBox');
+        });
+        const svgEl = svgs[0];
+        if (!svgEl) return resolve(null);
+
+        const clone = svgEl.cloneNode(true);
+        if (!clone.getAttribute('xmlns')) {
+          clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        }
+        const vb = clone.getAttribute('viewBox');
+        let w = 400, h = 400;
+        if (vb) {
+          const parts = vb.trim().split(/[\s,]+/).map(Number);
+          if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+            w = parts[2];
+            h = parts[3];
+          }
+        }
+        const scale = Math.max(1, 520 / Math.max(w, h));
+        clone.setAttribute('width', String(Math.round(w * scale)));
+        clone.setAttribute('height', String(Math.round(h * scale)));
+        clone.removeAttribute('class');
+
+        const svgStr = new XMLSerializer().serializeToString(clone);
+        const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  function renderProfileShareCanvas(data, portraitImg) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext('2d');
+
+    // Sfondo e cornice
+    ctx.fillStyle = APP_CFG.bg;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    // Barra superiore decorativa
+    ctx.fillStyle = APP_CFG.accent;
+    ctx.fillRect(0, 0, 1080, 22);
+
+    // Cornice interna elegante
+    ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, 48, 56, 984, 1238, 36);
+    ctx.stroke();
+
+    // Header App + Badge
+    ctx.fillStyle = APP_CFG.accent;
+    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`${APP_CFG.emoji} ${APP_CFG.appName}`, 92, 132);
+
+    if (data.badge) {
+      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+      const badgeText = String(data.badge).slice(0, 34);
+      const bw = ctx.measureText(badgeText).width + 44;
+      drawRoundedRect(ctx, 988 - bw, 96, bw, 50, 25);
+      ctx.fillStyle = APP_CFG.accent;
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.fillText(badgeText, 988 - bw / 2, 130);
+    }
+
+    // Linea divisoria
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(92, 174);
+    ctx.lineTo(988, 174);
+    ctx.stroke();
+
+    // Sezione Hero: Ritratto/Illustrazione + Nome e Sottotitolo
+    let y = 210;
+    if (portraitImg) {
+      const boxSize = 270;
+      const boxX = 92;
+      const boxY = 204;
+
+      ctx.save();
+      drawRoundedRect(ctx, boxX, boxY, boxSize, boxSize, 32);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.clip();
+
+      const pad = 16;
+      const avail = boxSize - pad * 2;
+      const ratio = Math.min(avail / portraitImg.width, avail / portraitImg.height);
+      const dw = portraitImg.width * ratio;
+      const dh = portraitImg.height * ratio;
+      const dx = boxX + (boxSize - dw) / 2;
+      const dy = boxY + (boxSize - dh) / 2;
+      ctx.drawImage(portraitImg, dx, dy, dw, dh);
+      ctx.restore();
+
+      // Testo accanto al ritratto
+      const textX = boxX + boxSize + 36;
+      const textW = 988 - textX;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = APP_CFG.ink;
+      ctx.font = '900 58px Georgia, serif';
+      let ty = wrapCanvasText(ctx, data.name, textX, boxY + 74, textW, 66, 3);
+
+      ctx.fillStyle = APP_CFG.accent;
+      ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+      wrapCanvasText(ctx, data.subtitle, textX, ty + 10, textW, 38, 3);
+
+      y = boxY + boxSize + 32;
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = APP_CFG.ink;
+      ctx.font = '900 72px Georgia, serif';
+      y = wrapCanvasText(ctx, data.name, 92, 274, 896, 82, 2);
+
+      ctx.fillStyle = APP_CFG.accent;
+      ctx.font = '700 30px system-ui, -apple-system, sans-serif';
+      y = wrapCanvasText(ctx, data.subtitle, 92, y + 12, 896, 40, 2);
+      y += 28;
+    }
+
+    // Box personalità / bio
+    const bioBoxY = y;
+    drawRoundedRect(ctx, 92, bioBoxY, 896, 240, 28);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = APP_CFG.accent;
+    ctx.fillRect(92, bioBoxY + 24, 10, 192);
+
+    ctx.fillStyle = APP_CFG.ink;
+    ctx.font = 'italic 32px Georgia, serif';
+    wrapCanvasText(ctx, data.bio, 132, bioBoxY + 68, 820, 44, 4);
+
+    // Dettagli chiave
+    y = bioBoxY + 286;
+    const details = (data.details || []).filter(d => d && d.value);
+    for (let i = 0; i < details.length && y < 1160; i++) {
+      const d = details[i];
+      ctx.fillStyle = APP_CFG.accent;
+      ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+      ctx.fillText(d.label, 92, y);
+      y += 36;
+      ctx.fillStyle = APP_CFG.ink;
+      ctx.font = '500 27px system-ui, -apple-system, sans-serif';
+      y = wrapCanvasText(ctx, d.value, 92, y, 896, 36, 2);
+      y += 22;
+    }
+
+    // Footer
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(92, 1210);
+    ctx.lineTo(988, 1210);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`SCHEDA UFFICIALE • ${APP_CFG.appName}`, 92, 1260);
+    ctx.textAlign = 'right';
+    ctx.fillText('1080 × 1350 HD', 988, 1260);
+
+    return canvas;
+  }
+
+  window.shareSingleProfileCard = async function(id) {
+    const data = extractProfileData(id);
+    if (!data) return;
+    const portraitImg = await extractPortraitImageFromModal();
+    const canvas = renderProfileShareCanvas(data, portraitImg);
+    if (typeof window.openUniversalShareModal === 'function') {
+      window.openUniversalShareModal({
+        modalTitle: `Condividi ${data.name}`,
+        title: `${APP_CFG.appName} — ${data.name}`,
+        filename: data.filename,
+        text: data.shareText,
+        canvas
+      });
+      return;
+    }
+    const a = document.createElement('a');
+    a.download = data.filename;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+
+  function injectShareButtonIntoVisibleModal(id) {
+    // Cerca il contenitore del modale aperto nell'app
+    const candidates = [
+      document.querySelector('#cheese-modal-content'),
+      document.querySelector('#legend-modal-content'),
+      document.querySelector('#char-modal-content'),
+      document.querySelector('#character-modal-content'),
+      document.querySelector('#scientist-modal-content'),
+      document.querySelector('#wine-modal-content'),
+      document.querySelector('#modal-body'),
+      document.querySelector('#detail-modal-body'),
+      document.querySelector('#detail-modal-content')
+    ].filter(Boolean);
+
+    let target = candidates[0];
+    if (!target) {
+      // Ricerca generica del modale visibile
+      const modals = Array.from(document.querySelectorAll('[id*="modal"]')).filter(el => {
+        if (el.id === 'share-modal' || el.id.startsWith('share-modal')) return false;
+        const st = window.getComputedStyle(el);
+        return st.display !== 'none' && st.visibility !== 'hidden' && el.offsetHeight > 120;
+      });
+      if (modals.length) {
+        target = modals[modals.length - 1].querySelector('[id*="content"], [id*="body"]') || modals[modals.length - 1];
+      }
+    }
+    if (!target) return;
+
+    const oldBar = target.querySelector('.sm-profile-share-bar');
+    if (oldBar) oldBar.remove();
+
+    const bar = document.createElement('div');
+    bar.className = 'sm-profile-share-bar';
+    bar.style.cssText = 'display:flex; justify-content:center; margin:18px 0 4px 0; padding-top:14px; border-top:1px solid rgba(128,128,128,0.2);';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '📤 Condividi Scheda';
+    btn.style.cssText = `width:100%; background:${APP_CFG.accent}; color:#ffffff; border:none; border-radius:14px; padding:12px 18px; font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.15); display:inline-flex; align-items:center; justify-content:center; gap:8px;`;
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      window.shareSingleProfileCard(id);
+    });
+    bar.appendChild(btn);
+    target.appendChild(bar);
+  }
+
+  const origFn = window[APP_CFG.modalFn];
+  if (typeof origFn === 'function') {
+    window[APP_CFG.modalFn] = function(id) {
+      const res = origFn.apply(this, arguments);
+      setTimeout(function() { injectShareButtonIntoVisibleModal(id); }, 20);
+      return res;
+    };
+  }
+})();
+</script>
+
+
+
 </body>
 </html>
