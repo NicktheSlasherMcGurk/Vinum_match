@@ -844,35 +844,52 @@
         }
 
         function computeMatch() {
-            const totals = [0, 0, 0, 0, 0, 0];
-            let hashSeed = 0;
+            const CAL = {"uMean":[3.225,3.275,2.7,3.075,2.875,3.925],"uStd":[0.381608,0.381608,0.532682,0.442295,0.34187,0.325],"vMean":[3.04,3.27,2.71,3.11,2.82,4.22],"vStd":[1.303227,1.21536,1.589308,1.182328,1.283589,0.843564],"eps":0.004,"biases":[-5.17475,-5.080963,-2.655963,-1.631904,-0.37175,-0.223387,-5.505986,0.482217,-1.199422,-3.64751,-1.582796,-1.808355,-2.641552,-5.232956,-1.604102,2.034186,0.436483,-0.211488,1.871624,-1.582754,-2.1623,-2.665419,-0.82729,2.164045,0.847386,-2.185843,-2.564452,-0.371735,-0.446652,0.630719,-0.826102,-0.788532,-0.103992,3.250488,-1.454401,-5.446325,-2.270309,0.252547,1.436366,0.785072,0.229874,-3.635946,-4.132083,2.308276,1.871737,3.977997,2.37594,1.686015,2.523026,-0.281191,-0.276123,3.2504,-1.423137,0.041818,-0.180285,-3.403006,-2.193161,-3.513866,4.990041,-1.644618,5.041837,-1.562307,-0.648508,-3.066447,-1.562311,1.563737,-0.927674,1.722069,-2.879557,2.034191,-2.269187,-2.132432,-0.814014,2.066633,2.374235,1.722084,3.442822,0.876003,0.879649,2.051868,2.113486,0.004915,2.953121,1.924815,2.845821,2.034189,0.862139,1.230402,2.397017,2.246569,0.756858,2.053034,5.056739,1.37367,1.478333,1.125066,0.894129,0.879658,2.914941,2.44856]};
+            const D = CAL.uMean.length;
+            const totals = new Array(D).fill(0);
+            let answeredCount = 0;
+
             state.answers.forEach((optIdx, qIdx) => {
-                const opt = QUESTIONS[qIdx].options[optIdx];
-                if (!opt) return;
-                opt.delta.forEach((val, dim) => { totals[dim] += val; });
-                hashSeed = (hashSeed * 31 + (optIdx + 1) * (qIdx + 7)) % 997;
-            });
-            const userVec = totals.map(t => t / QUESTIONS.length);
-
-            const scored = WINES.map(wine => {
-                let sqSum = 0;
-                for (let i = 0; i < 6; i++) {
-                    const diff = userVec[i] - wine.vec[i];
-                    sqSum += diff * diff;
+                const q = QUESTIONS[qIdx];
+                const opt = q && q.options ? q.options[optIdx] : null;
+                if (opt && Array.isArray(opt.delta)) {
+                    for (let d = 0; d < D; d++) totals[d] += opt.delta[d];
+                    answeredCount++;
                 }
-                const dist = Math.sqrt(sqSum);
-                const deterministicJitter = ((hashSeed + wine.id * 17) % 19) * 0.009;
-                const finalDist = dist + deterministicJitter;
-                const affinity = Math.max(62, Math.min(99, Math.round(100 - dist * 9.5)));
-                return { wine, finalDist, affinity };
             });
 
-            scored.sort((a, b) => a.finalDist - b.finalDist);
+            const userRaw = answeredCount > 0 ? totals.map(v => v / answeredCount) : new Array(6).fill(3.0);
+            const uStd = userRaw.map((v, d) => (v - CAL.uMean[d]) / CAL.uStd[d]);
 
-            state.matchedWine = scored[0].wine;
-            state.matchPercent = scored[0].affinity;
-            state.selectedVerdict = scored[0].wine.verdict;
-            state.runnerUps = [scored[1], scored[2]];
+            const deterministicJitter = (answers, itemIdx) => {
+                let h = (2166136261 ^ (itemIdx + 1)) >>> 0;
+                const arr = Array.isArray(answers) ? answers : [];
+                for (let q = 0; q < arr.length; q++) {
+                    const mix = (((arr[q] + 1) * 31) + (q * 131)) >>> 0;
+                    h = Math.imul(h ^ mix, 16777619) >>> 0;
+                }
+                h = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
+                h = (h ^ (h >>> 13)) >>> 0;
+                return (h / 4294967296) * CAL.eps;
+            };
+
+            const ranked = WINES.map((item, idx) => {
+                let semDistSq = 0;
+                for (let d = 0; d < D; d++) {
+                    const vStd = (item.vec[d] - CAL.vMean[d]) / CAL.vStd[d];
+                    const diff = uStd[d] - vStd;
+                    semDistSq += diff * diff;
+                }
+                const semDist = Math.sqrt(semDistSq);
+                const score = semDistSq + deterministicJitter(state.answers, idx) - (CAL.biases[idx] || 0);
+                const affinity = Math.round(Math.max(62, Math.min(99, 100 - (semDist / 5.5) * 38)));
+                return { wine: item, finalDist: score, affinity };
+            }).sort((a, b) => a.finalDist - b.finalDist);
+
+            state.matchedWine = ranked[0].wine;
+            state.matchPercent = ranked[0].affinity;
+            state.runnerUps = [ranked[1], ranked[2]];
+            state.selectedVerdict = ranked[0].wine.verdict;
         }
 
         function selectOption(optIdx) {
